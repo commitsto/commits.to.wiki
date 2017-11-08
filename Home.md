@@ -194,7 +194,12 @@ The function we're using for late penalties is below.
 The idea is to have your reliability decrease strictly monotonically the moment the deadline hits, with sudden drops when you're a minute, an hour, a day, etc, late.
 Here's a plot of that function -- technically the fraction of credit remaining as a function of lateness -- first zoomed in to the first 60some seconds, and then zoomed out further and further:
 
-[![Late penalty function](https://cdn.glitch.com/ff974d2d-e212-470e-8587-f065205350d0%2Flate-penalty.png?1507416292319 "Click for bigger version")](https://cdn.glitch.com/ff974d2d-e212-470e-8587-f065205350d0%2Flate-penalty.png)
+<a href="https://cdn.glitch.com/ff974d2d-e212-470e-8587-f065205350d0%2Flate-penalty.png"
+   title="Click for bigger version">
+<img class="aligncenter"
+  width="100%"
+  src="https://cdn.glitch.com/ff974d2d-e212-470e-8587-f065205350d0%2Flate-penalty.png"/>
+</a>
 
 For example, `credit(0)` is 1 (no penalty) and `credit(3600)` is 0.999 (most of the credit for being just an hour late).
 
