@@ -32,7 +32,7 @@ We have both the "promises.to" and "commits.to" domain names and you can use the
 ## Overview
 
 The idea is to create a promise by constructing a URL (URL as UI!) and to mark a promise complete by surfing to that URL and submitting an html form.
-By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function, already written and tested) we can show a real-time reliability percentage for each user.
+By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function) we can show a real-time reliability percentage for each user.
 
 Our goal is to first deploy something that works for ourselves as the simplest possible CRUD app.
 No logins, no user accounts, no security, nothing.
@@ -209,6 +209,7 @@ Here's a plot of that function -- technically the fraction of credit remaining a
 
 For example, `credit(0)` is 1 (no penalty) and `credit(3600)` is 0.999 (most of the credit for being just an hour late).
 
+The implementation of this is written and tested and lives in `lib/latepenalty.js`.
 See the "[Computing Statistics](#computing-statistics)" section for how to actually use this in the app or read on for more on why we like this weirdo function.
 
 ### Rationale for the Crazy Late Penalty Function
