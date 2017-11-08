@@ -1,4 +1,7 @@
 # The I-Will System
+# Functional Specification
+
+#### Last Updated: 2017-11-08
 
 Problem:
 Alice casually says to Bob 
@@ -22,8 +25,8 @@ The system lets Alice mark the promise completed and keeps track of her reliabli
 
 We have both the "promises.to" and "commits.to" domain names and you can use them interchangeably.
 
-<a name="overview-of-functional-spec"></a>
-## Overview of Functional Spec
+<a name="overview"></a>
+## Overview
 
 The idea is to create a promise by constructing a URL (URL as UI!) and to mark a promise complete by surfing to that URL and submitting an html form.
 By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function, already written and tested) we can show a real-time reliability percentage for each user.
