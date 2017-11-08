@@ -1,1 +1,1 @@
-We are both hosting this app and editing it on Glitch
+We are both hosting this app and editing it on Glitch, where you can [view the code](glitch.com/edit/#!/iwill) or even start [live-editing it with us](https://glitch.com/edit/#!/join/1b2ea3e9-3c9e-46bb-ba62-54625a89d98f).
