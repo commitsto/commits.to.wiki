@@ -1,1 +1,1 @@
-We are both hosting this and editing it on Glitch
+We are both hosting this app and editing it on Glitch
