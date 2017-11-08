@@ -22,7 +22,7 @@ The system lets Alice mark the promise completed and keeps track of her reliabli
 
 We have both the "promises.to" and "commits.to" domain names and you can use them interchangeably.
 
-<a name="test1134"></a>
+<a name="overview-of-functional-spec"></a>
 ## Overview of Functional Spec
 
 The idea is to create a promise by constructing a URL (URL as UI!) and to mark a promise complete by surfing to that URL and submitting an html form.
@@ -57,7 +57,7 @@ but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
 9. If you go to `bob.commits.to` or `bob.promises.to` with no slug then show Bob's overall reliability score and a list of all his promises
 
-
+<a name="creation-on-get"></a>
 ## Creation on GET
 
 Creating an object in a database on the server in response to a GET request is pretty unkosher. 
@@ -68,6 +68,7 @@ Also it's a nice feature how every yourname.promises.to URL you type gets almost
 We'll address spiders and such -- like the Googlebot trying to fetch yourname.promises.to/robots.txt -- as they're a problem.
 
 
+<a name="promise-data-structure"></a>
 ## Promise Data Structure
 
 The fundamental object in the promises.to app is of course the promise, aka the commitment.
@@ -111,6 +112,7 @@ Here are some other ideas for fields, that we can worry about as the project evo
 * Information about the client (browser, geoIP, etc) that originally created the promise
 
 
+<a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
 
 This will want lots of UI love later but we'll start with an ugly html form that just throws in all the fields for the promise (see the "[Promise Data Structure](#promise-data-structure)" section).
@@ -144,6 +146,7 @@ If `xfin` is 0 then put "completion" in scare quotes and add a parenthetical:
 Finally, whenever anything about the promise changes it should be automatically mirrored in Beeminder (see the "[Beeminder Integration](#beeminder-integration)" section).
 
 
+<a name="uniqueness-of-promise-names"></a>
 ## Uniqueness of Promise Names
 
 What should happen if alice says 
@@ -162,6 +165,7 @@ Again, carte blanche to change any of the promise fields.
 Straight up CRUD and assume the user knows what they're doing.
 
 
+<a name="date-parsing"></a>
 ## Date Parsing
 
 Chris Butler found this date parser that seems excellent:
@@ -178,6 +182,7 @@ When you hit a URL for a promise that already exists -- i.e., the user and slug 
 In the meantime, the `/by/...` part of the URL, and in fact anything after the slug, is strictly advisory.)
 
 
+<a name="late-penalties"></a>
 ## Late Penalties
 
 A big part of promises.to is tracking how reliable you are.
