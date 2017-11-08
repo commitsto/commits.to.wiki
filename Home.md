@@ -1,7 +1,8 @@
-# The I-Will System
-# Functional Specification
+# The I-Will System: Functional Specification
 
 #### Last Updated: 2017-11-08
+
+-----
 
 Problem:
 Alice casually says to Bob 
