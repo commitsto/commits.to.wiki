@@ -124,7 +124,7 @@ Namely, `user` and `slug`.
 For now, who cares if the subdomain and path in `urtext` don't match `user` and `slug`.
 We'll tighten that down as needed.
 And, sure, it defeats the point if you can keep changing the deadline but maybe the honor system will work surprisingly well.
-In any case we have ideas for later for how to further discourage cheating (see "For Later: Public Changelog" below).
+In any case we have ideas for later for how to further discourage cheating (see "[For Later: Public Changelog](#public-changelog").
 
 In the meantime, **marking a promise (partially) fulfilled just means editing the `xfin` field and the `tfin` field**.
 
@@ -228,6 +228,7 @@ If you hit that then you still get 10% credit.
 After that it drops pretty quickly to 1% and asymptotically approaches 0%, without ever reaching it.
 
 
+<a name="beeminder-integration"></a>
 ## Beeminder Integration
 
 We'd like this to be part of the MVP but it means having actual user logins and storing a Beeminder access token, so for the very initial MVP we'll leave this out.
@@ -264,6 +265,7 @@ The promises.to app's interactions with Beeminder (via Beeminder API calls) are 
 5. [LATER] Create the initial Beeminder goal when a user signs up for promises.to
 
 
+<a name="computing-statistics"></a>
 ## Computing Statistics
 
 We'll care about the following statistics initially:
@@ -340,6 +342,7 @@ Especially cool is how it will tick down in real time when one of your deadlines
 (Dreev recommends React for having numbers like that always updated in real time.)
 
 
+<a name="calendar-integration"></a>
 ## Calendar Integration
 
 This is pretty important and easy so we'll consider this part of even the initial MVP.
@@ -371,6 +374,7 @@ Chris Butler wrote much of the initial code.
 * Green: deadline in more than 72 hours
 
 
+<a name="public-changelog"></a>
 ## For Later: Public Changelog
 
 I think this is the most elegant and flexible solution to prevent cheating.
