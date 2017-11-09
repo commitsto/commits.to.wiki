@@ -124,11 +124,9 @@ Here are some other ideas for fields, that we can worry about as the project evo
 This will want lots of UI love later but we'll start with an ugly html form that just throws in all the fields for the promise (see the "[Promise Data Structure](#promise-data-structure)" section).
 Again, no logins or restrictions at all.
 Anyone hitting a promise's URL can edit anything any time.
-
-Later we might want to say you can't edit fields that would make the urtext be wrong. 
-Namely, `user` and `slug`. 
-For now, who cares if the subdomain and path in `urtext` don't match `user` and `slug`.
-We'll tighten that down as needed.
+(Exceptions: The `user` and `slug` fields won't be editable because they form the unique identifier for the promise and we don't have to validate uniqueness when submitting the form.
+Also it might be bad for `user` and `slug` to not match what's in the urtext.
+So also `urtext` won't be editable.)
 And, sure, it defeats the point if you can keep changing the deadline but maybe the honor system will work surprisingly well.
 In any case we have ideas for later for how to further discourage cheating (see "[For Later: Public Changelog](#public-changelog").
 
