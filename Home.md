@@ -117,6 +117,13 @@ Here are some other ideas for fields, that we can worry about as the project evo
 * Whether the promise was created by the actual user (if they were logged in and were the first to click on it) or by another logged-in user or by someone not logged in
 * Information about the client (browser, geoIP, etc) that originally created the promise
 
+### Importing Historical Data
+
+I (dreev) have been manually tracking my promises for a few months now and would like to import my data to initialize the database, as soon as we have the MVP functional.
+My data now lives in a 
+[public Google spreadsheet](https://docs.google.com/spreadsheets/d/1gvq0KEhj8lT8epIUUT-rx2rPbzbmIRZFP0kLXcvBHDU/edit?usp=sharing)
+where I continue to edit it.
+This should also serve as good real-world data to test the implementation.
 
 <a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
