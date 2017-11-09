@@ -147,7 +147,15 @@ If `xfin` is 0 then put "completion" in scare quotes and add a parenthetical:
 
 > (Or the date/time you officially gave up in this case.)
 
-Finally, whenever anything about the promise changes it should be automatically mirrored in Beeminder (see the "[Beeminder Integration](#beeminder-integration)" section).
+**For later:**
+The initial MVP just has an ugly form with all the fields.
+But we could streamline the UI a lot by having a checkbox to mark a promise completed or not.
+Checking the checkbox would toggle `xfin` from null to 1 and `tfin` from null to now.
+Unchecking it would set `xfin` and `tfin` both back to null.
+Customizing the fraction completed and completion date could be accessible as an advanced option, maybe shown as a subtle link in the UI.
+
+**Also for later:**
+Whenever anything about the promise changes it should be automatically mirrored in Beeminder (see the "[Beeminder Integration](#beeminder-integration)" section).
 
 
 <a name="uniqueness-of-promise-names"></a>
