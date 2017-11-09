@@ -344,7 +344,7 @@ Now you can report that the user has made
 {`denominator+pending`} promises 
 (of which {`pending`} are still in the future) 
 and has a reliability of 
-{`numerator/denominator*100`}%.
+{`denominator === 0 ? 0 : numerator/denominator*100`}%.
 
 The user's overall realtime reliability score should be shown prominently next to the username wherever it appears or huge in the header or something.
 It's the most important number in the whole app.
