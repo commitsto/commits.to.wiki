@@ -343,7 +343,8 @@ let pending = 0
 let numerator = 0
 let denominator = 0
 user.promises.forEach(p => {
-  if (p.xfin === null && p.tfin === null && tnow < p.tdue) {
+  if (p.xfin === null && p.tfin === null && tnow < p.tdue || 
+      p.xfin !== null && tnow < p.tdue && p.xfin < 1) {
     pending++   
   } else {
     const ox = p.xfin === null ? 1    : p.xfin // optimistic xfin is 1
