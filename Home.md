@@ -334,11 +334,19 @@ Especially cool is how it will tick down in real time when one of your deadlines
 <a name="calendar-integration"></a>
 ## Calendar Integration
 
-This is pretty important and easy so we'll consider this part of even the initial MVP.
-Namely, for each promise, create a link as described here --
-<https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar>
--- to add the promise (slug and deadline) to your calendar.
-No Calendar API needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it.
+This is important enough and easy enough to be part of even the initial MVP.
+Namely, for each promise, create a link the user can click on to add it to their Google calendar.
+Like this:
+
+<a target="_blank" 
+href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thing&dates=20171130T235959/20171130T235959&ctz=America/Los_Angeles&details=alice.promises.to/do_the_thing/by/end_of_month"><img border="0" src="https://www.google.com/calendar/images/ext/gc_button1_en.gif"></a>
+
+Just view source here to see how that's constructed.
+(Source:
+[StackOverflow answer](https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar).)
+Make the slug be the event text and the promise's deadline as both the start and end date of the calendar event.
+No Calendar API needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
+
 
 <br>
 
