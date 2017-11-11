@@ -365,10 +365,10 @@ Like this:
 <a target="_blank" 
 href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thing&dates=20171130T235959/20171130T235959&ctz=America/Los_Angeles&details=alice.promises.to/do_the_thing/by/end_of_month"><img border="0" src="https://www.google.com/calendar/images/ext/gc_button1_en.gif"></a>
 
-Just view source here to see how that's constructed.
+Just view the html for that button here to see how that's constructed.
 (Source:
 [StackOverflow answer](https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar).)
-Make the slug be the event text and the promise's deadline be both the start and end date of the calendar event.
+Make the slug be the event text, the urtext be the event details and the promise's deadline be both the start and end date of the calendar event.
 No Calendar API needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
 
 
