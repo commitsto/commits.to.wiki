@@ -128,40 +128,60 @@ This should also serve as good real-world data to test the implementation.
 <a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
 
-This will want lots of UI love later but we'll start with an ugly html form that just throws in all the fields for the promise (see the "[Promise Data Structure](#promise-data-structure)" section).
-Again, no logins or restrictions at all.
+There are two ways to do this -- basic and advanced.
+For the MVP we'll implement whichever one is easier, or both.
+Coder's discretion!
+
+In both cases the underlying fields are the same 
+(see the "[Promise Data Structure](#promise-data-structure)" section).
+And again, no logins or restrictions at all.
 Anyone hitting a promise's URL can edit anything any time.
+
 (Exceptions: The `user` and `slug` fields won't be editable because they form the unique identifier for the promise and we don't want to have to validate uniqueness when submitting the form.
 Also it might be bad for `user` and `slug` to not match what's in the urtext.
 So also `urtext` won't be editable.)
-And, sure, it defeats the point if you can keep changing the deadline but maybe the honor system will work surprisingly well.
+
+In both basic and advanced the user can edit the `tdue` field to pick any date/time as the deadline.
+Initially the due date is determined by parsing the urtext 
+(see "[Date Parsing](#date-parsing)")
+but the user has free rein to change it.
+Yes, it defeats the point if you can keep changing the deadline but maybe the honor system will work surprisingly well.
 In any case we have ideas for later for how to further discourage cheating (see "[For Later: Public Changelog](#public-changelog").
 
-In the meantime, **marking a promise (partially) fulfilled just means editing the `xfin` field and the `tfin` field**.
+### Basic
+
+Besides editing the due date, all the user gets in basic mode is a checkbox to mark the promise complete.
+Checking the box sets `tfin` to now and `xfin` to 1.
+Unchecking the box sets `tfin` and `xfin` both back to null.
+
+### Advanced
+
+In advanced mode the user can edit all of the following fields:
+
+* `tini` (initially the timestamp of the [first GET request](#creation-on-get))
+* `tdue`
+* `tfin`
+* `xfin`
+
+In this case marking a promise (partially) fulfilled just means editing the `xfin` field and the `tfin` field to be non-null.
 
 The `xfin` and `tfin` fields should either both be null -- meaning the promise is still awaiting completion -- or neither be null.
 I.e., when a promise is marked (fractionally) fulfilled, it needs a date that that happened.
-We won't enforce that in the UI but just show warnings.
+Instead of enforcing that, we'll show warning/error messages like so:
+
 If `xfin` is null and `tfin` is specified: show:
 
 > Error: Promise fulfilled at `tfin` but needs fraction fulfilled!
 
 If `xfin` is specified but `tfin` is null, show:
 
-> Error: Promise marked {`xfin*100`}% done but needs completion date!
+> Warning: Promise marked {`xfin*100`}% done but needs completion date!
 
 If `xfin` is 0 then put "completion" in scare quotes and add a parenthetical:
 
 > (Or the date/time you officially gave up in this case.)
 
 **For later:**
-The initial MVP just has an ugly form with all the fields.
-But we could streamline the UI a lot by having a checkbox to mark a promise completed or not.
-Checking the checkbox would toggle `xfin` from null to 1 and `tfin` from null to now.
-Unchecking it would set `xfin` and `tfin` both back to null.
-Customizing the fraction completed and completion date could be accessible as an advanced option, maybe shown as a subtle link in the UI.
-
-**Also for later:**
 Whenever anything about the promise changes it should be automatically mirrored in Beeminder (see the "[For Later: Beeminder Integration](#beeminder-integration)" section).
 
 
@@ -285,7 +305,7 @@ latepen = 1 - c  // fraction of credit lost by being late
 maxcred = ox * c // ie, tfin minus the late penalty so far
 ```
 
-The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `xfin` or `tfin` are edited.
+The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `xfin` or `tfin` change.
 
 See "[Marking Promises Fulfilled](#marking-promises-fulfilled)" for handling the cases that `xfin` is specified but not `tfin` or vice versa.
 The code above is robust to that -- we'll just show a warning to the user.
@@ -296,8 +316,14 @@ So you multiply that 50% by whatever the credit function says based on how much 
 
 ### User's Overall Reliability
 
-For the overall reliability score for a user, we assume unfulfilled promises (`xfin` and `tfin` both null) that are still pre-deadline don't count for or against you.
-We call those pending promises, where there's still time to get full credit.
+For the overall reliability score for a user, we assume unfulfilled promises that are still pre-deadline don't count for or against you.
+We call those pending promises, where there's still time to get full credit:
+
+```javascript
+// A promise p is pending if it's pre-deadline and not marked totally done
+function isPending(p) { return tnow < p.tdue && p.xfin !== 1 }
+```
+
 And we optimistically assume that any promise you're late on you're going to fulfill in the next instant.
 So we iterate through a user's promises like so:
 
@@ -306,10 +332,8 @@ let pending = 0
 let numerator = 0
 let denominator = 0
 user.promises.forEach(p => {
-  if (p.xfin === null && p.tfin === null && tnow < p.tdue || 
-      p.xfin !== null && tnow < p.tdue && p.xfin < 1) {
-    pending++   
-  } else {
+  if (isPending(p)) { pending++ } 
+  else {
     const ox = p.xfin === null ? 1    : p.xfin // optimistic xfin is 1
     const ot = p.tfin === null ? tnow : p.tfin // optimistic tfin is now
     numerator += ox * credit(ot - p.tdue)
@@ -344,7 +368,7 @@ href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thi
 Just view source here to see how that's constructed.
 (Source:
 [StackOverflow answer](https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar).)
-Make the slug be the event text and the promise's deadline as both the start and end date of the calendar event.
+Make the slug be the event text and the promise's deadline be both the start and end date of the calendar event.
 No Calendar API needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
 
 
@@ -416,7 +440,7 @@ You can change anything at any time but you have to publicly justify each change
 
 For example:
 
-* 2017-10-31: due date changed from 11/14 to 11/30 with comment "the original promise URL didn't specify a date and defaulted to 2 weeks out but the end of the month is what I had in mind"
+* 2017-10-31: due date changed from 11/14 to 11/30 with comment "the original promise URL didn't specify a date and defaulted to a week out but the end of the month is what I had in mind"
 
 Some people will do things like "giving myself an extra day because my cat got sick" which completely defeats the point of the whole system (even for entirely unimpeachable excuses it defeats the point, unless you explicitly make the deadline conditional in the first place) but by having to make those justifications publicly you can see when someone is doing that and discount their supposed reliability percentage accordingly.
 I mean, people can cheat and game this in a million ways anyway so no restrictions we try to impose will ever really solve this kind of problem.
