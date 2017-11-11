@@ -23,7 +23,7 @@ alice.promises.to/let_bob_know_re_meeting/by/tomorrow_5pm
 ```
 
 As in, she literally types that, on the fly, directly to Bob, manually, when she's making the promise to him.
-When Alice or Bob click that URL a promise is created in the promises.to app and a calendar entry is added to Alice's calendar and a datapoint is sent to Beeminder.
+When Alice or Bob click that URL a promise is created in the promises.to app and a calendar entry is added to Alice's calendar and ideally a datapoint is sent to Beeminder.
 The system lets Alice mark the promise completed and keeps track of her reliability -- the fraction of promises she keeps!
 
 We have both the "promises.to" and "commits.to" domain names and you can use them interchangeably.
@@ -58,7 +58,7 @@ any late penalty if the deadline has passed
 6. Also on the page: a link to create a calendar entry
 (see "[Calendar Integration](#calendar-integration)")
 7. (We're eager to add Beeminder integration
-(see "[Beeminder Integration](#beeminder-integration)")
+(see "[For Later: Beeminder Integration](#beeminder-integration)")
 but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
 9. If you go to `bob.commits.to` or `bob.promises.to` with no slug then show Bob's overall reliability score and a list of all his promises
@@ -162,7 +162,7 @@ Unchecking it would set `xfin` and `tfin` both back to null.
 Customizing the fraction completed and completion date could be accessible as an advanced option, maybe shown as a subtle link in the UI.
 
 **Also for later:**
-Whenever anything about the promise changes it should be automatically mirrored in Beeminder (see the "[Beeminder Integration](#beeminder-integration)" section).
+Whenever anything about the promise changes it should be automatically mirrored in Beeminder (see the "[For Later: Beeminder Integration](#beeminder-integration)" section).
 
 
 <a name="uniqueness-of-promise-names"></a>
@@ -253,43 +253,6 @@ If you hit that then you still get 10% credit.
 After that it drops pretty quickly to 1% and asymptotically approaches 0%, without ever reaching it.
 
 
-<a name="beeminder-integration"></a>
-## Beeminder Integration
-
-We'd like this to be part of the MVP but it means having actual user logins and storing a Beeminder access token, so for the very initial MVP we'll leave this out.
-
-The idea is to 
-[send a datapoint to Beeminder](http://beeminder.com/api) 
-for each promise you make.
-A Beeminder datapoint consists of a date, a value, and a comment.
-Beeminder plots those cumulatively on a graph for you and lets you hard-commit to a certain rate of progress.
-
-In the case of promises.to the date on the Beeminder datapoint is the promise's deadline, `tdue` (even though it's in the future), and the value is the fulfilled fraction, `xfin` (initially zero).
-The comment should just have the promise's urtext since that's a link to all the data about a promise.
-Or something like "Auto-added by promises.to at 12:34pm -- " and then the urtext link.
-(It's nice to use the timezone the user has set in Beeminder -- available in the User resource in the Beeminder API -- when showing a time of day.)
-
-The Beeminder goal should be a do-more goal to fulfill, say, 8 promises per week.
-The way I (dreev) do this currently: 
-I create a datapoint for each promise (via IFTTT from Google Calendar) when I promise it, and then change the datapoint to a 1 when I fulfill it (or something less than 1 if I fulfill it late).
-
-So Beeminder is not enforcing a success rate, just an absolute number of successes.
-
-Pro tip: 
-Promise a friend some things from your to-do list that you could do any time.
-That way you're always ready for an I-will 
-[beemergency](https://blog.beeminder.com/glossary/#eep).
-
-The promises.to app's interactions with Beeminder (via Beeminder API calls) are as follows:
-
-1. When a promise is created, create a datapoint
-2. When a promise is marked (partially) fulfilled, update the datapoint's value
-3. When a promise's due date changes, update the datapoint's date
-4. [LATER] When a promise is deleted, delete the datapoint
-5. [LATER] When a promise is voided maybe also delete the datapoint in Beeminder
-5. [LATER] Create the initial Beeminder goal when a user signs up for promises.to
-
-
 <a name="computing-statistics"></a>
 ## Computing Statistics
 
@@ -373,7 +336,7 @@ Especially cool is how it will tick down in real time when one of your deadlines
 
 This is pretty important and easy so we'll consider this part of even the initial MVP.
 Namely, for each promise, create a link as described here --
-<https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar>  
+<https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar>
 -- to add the promise (slug and deadline) to your calendar.
 No Calendar API needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it.
 
@@ -389,6 +352,43 @@ Chris Butler wrote much of the initial code.
 <br>
 <br>
 <br>
+
+<a name="beeminder-integration"></a>
+## For Later: Beeminder Integration
+
+We'd like this to be part of the MVP but it means having actual user logins and storing a Beeminder access token, so for the very initial MVP we'll leave this out.
+
+The idea is to 
+[send a datapoint to Beeminder](http://beeminder.com/api) 
+for each promise you make.
+A Beeminder datapoint consists of a date, a value, and a comment.
+Beeminder plots those cumulatively on a graph for you and lets you hard-commit to a certain rate of progress.
+
+In the case of promises.to the date on the Beeminder datapoint is the promise's deadline, `tdue` (even though it's in the future), and the value is the fulfilled fraction, `xfin` (initially zero).
+The comment should just have the promise's urtext since that's a link to all the data about a promise.
+Or something like "Auto-added by promises.to at 12:34pm -- " and then the urtext link.
+(It's nice to use the timezone the user has set in Beeminder -- available in the User resource in the Beeminder API -- when showing a time of day.)
+
+The Beeminder goal should be a do-more goal to fulfill, say, 8 promises per week.
+The way I (dreev) do this currently: 
+I create a datapoint for each promise (via IFTTT from Google Calendar) when I promise it, and then change the datapoint to a 1 when I fulfill it (or something less than 1 if I fulfill it late).
+
+So Beeminder is not enforcing a success rate, just an absolute number of successes.
+
+Pro tip: 
+Promise a friend some things from your to-do list that you could do any time.
+That way you're always ready for an I-will 
+[beemergency](https://blog.beeminder.com/glossary/#eep).
+
+The promises.to app's interactions with Beeminder (via Beeminder API calls) are as follows:
+
+1. When a promise is created, create a datapoint
+2. When a promise is marked (partially) fulfilled, update the datapoint's value
+3. When a promise's due date changes, update the datapoint's date
+4. [LATER] When a promise is deleted, delete the datapoint
+5. [LATER] When a promise is voided maybe also delete the datapoint in Beeminder
+5. [LATER] Create the initial Beeminder goal when a user signs up for promises.to
+
 
 ## For Later: Color-coding
 
