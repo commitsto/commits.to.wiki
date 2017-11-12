@@ -22,7 +22,7 @@ statement like that, she types a URL like so:
 alice.promises.to/let_bob_know_re_meeting/by/tomorrow_5pm
 ```
 
-As in, she literally types that, on the fly, directly to Bob, manually, when she's making the promise to him.
+As in, she literally types that, on the fly, directly to Bob, manually, when she's making the commitment to him.
 When Alice or Bob click that URL a promise is created in the promises.to app and a calendar entry is added to Alice's calendar and ideally a datapoint is sent to Beeminder.
 The system lets Alice mark the promise completed and keeps track of her reliability -- the fraction of promises she keeps!
 
@@ -31,7 +31,7 @@ We have both the "promises.to" and "commits.to" domain names and you can use the
 <a name="overview"></a>
 ## Overview
 
-The idea is to create a promise by constructing a URL (URL as UI!) and to mark a promise complete by surfing to that URL and submitting an html form.
+The idea is to create a promise by constructing a URL (URL as UI!) and to mark a promise complete by surfing to that URL and checking a box.
 By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function) we can show a real-time reliability percentage for each user.
 
 Our goal is to first deploy something that works for ourselves as the simplest possible CRUD app.
@@ -43,7 +43,7 @@ Here's a walk-through of what needs to happen for a generic example of Bob promi
 
 1. Bob surfs to `bob.commits.to/do_a_thing/by/noon` 
 (see "[Creation on GET](#creation-on-get)")
-2. The system checks if a promise `do_a_thing` exists for `bob` yet 
+2. The system checks if promise `do_a_thing` exists for `bob` yet 
 (see "[Uniqueness of Promise Names](#uniqueness-of-promise-names)")
 3. If not, create a promise `do_a_thing` for user `bob` 
 (see "[Promise Data Structure](#promise-data-structure)" and 
