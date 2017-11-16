@@ -6,27 +6,46 @@
 
 ## Preamble
 
-Here's the problem we aim to solve:
-Alice casually says to Bob 
-"I'll let you know if I can make it to the meeting"
+Can you hear yourself casually saying to a coworker,
+"I'll see if I can reproduce that bug"?
+Or to a friend,
+"I'll let you know if I can make it to the show"
 or
-"I'll see if I can reproduce that bug"
-but then forgets to follow through.
+"I'll send you the photos"?
+And can you see yourself flaking out and failing to follow through on those things?
 
-Solution:
-Any time Alice makes any 
+Here's our solution to that problem!
+(We'll assume your name is Alice your coworker or friend is Bob.)
+Any time you make any 
 "<a href="http://blog.beeminder.com/will">I will</a>" 
-statement like that, she types a URL like so:
+statement, let's say 
+"I'll send you my edits tomorrow",
+you type a URL like so:
 
 ```
-alice.promises.to/let_bob_know_re_meeting/by/tomorrow_5pm
+alice.promises.to/send_bob_edits/by/tomorrow_5pm
 ```
 
-As in, she literally types that, on the fly, directly to Bob, manually, when she's making the commitment to him.
-When Alice or Bob click that URL a promise is created in the promises.to app and a calendar entry is added to Alice's calendar and ideally a datapoint is sent to Beeminder.
-The system lets Alice mark the promise completed and keeps track of her reliability -- the fraction of promises she keeps!
+As in, you literally type that, on the fly, directly to Bob, manually, when you're making the commitment to him.
+When you or Bob click that URL a promise is created in the promises.to app and a calendar entry is added to your calendar and ideally a datapoint is sent to Beeminder.
+The system lets you mark the promise completed and keeps track of your reliability -- the fraction of promises you keep! -- and shows it off to anyone who follows an alice.promises.to link.
 
-We have both the "promises.to" and "commits.to" domain names and you can use them interchangeably.
+(We have both the "promises.to" and "commits.to" domain names and you can use them interchangeably.)
+
+My goal with this project is to have a way to say I'll do something in a way that friends and colleagues can have 99.97% faith in.
+Which is my actual reliability so far, from having done this manually since the summer of 2017.
+I've tracked my promises in
+[a spreadsheet](https://docs.google.com/spreadsheets/d/1gvq0KEhj8lT8epIUUT-rx2rPbzbmIRZFP0kLXcvBHDU/edit?usp=sharing)
+and
+[on Beeminder](https://www.beeminder.com/d/will).
+And I've gotten the public accountability by 
+[blogging about this](https://blog.beeminder.com/will/ "Beeminder blog post: The “I Will” System").
+
+The system is ridiculously powerful and satisfying.
+It's even weirdly relaxing.
+When you get a commitment logged and on your calendar you yourself have faith that it will happen so you can put it out of your head in the meantime.
+I'm excited for this to be something anyone can use!
+
 
 <a name="overview"></a>
 ## Overview
@@ -62,6 +81,7 @@ any late penalty if the deadline has passed
 but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
 9. If you go to `bob.commits.to` or `bob.promises.to` with no slug then show Bob's overall reliability score and a list of all his promises
+
 
 <a name="creation-on-get"></a>
 ## Creation on GET
