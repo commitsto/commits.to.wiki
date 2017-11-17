@@ -4,6 +4,7 @@
 
 -----
 
+<a name="preamble"></a>
 ## Preamble
 
 Can you hear yourself casually saying to a coworker,
@@ -38,7 +39,7 @@ I've tracked my promises in
 [a spreadsheet](https://docs.google.com/spreadsheets/d/1gvq0KEhj8lT8epIUUT-rx2rPbzbmIRZFP0kLXcvBHDU/edit?usp=sharing)
 and
 [on Beeminder](https://www.beeminder.com/d/will).
-And I've gotten the public accountability by 
+And I've gotten the public accountability aspect by 
 [blogging about this](https://blog.beeminder.com/will/ "Beeminder blog post: The “I Will” System").
 
 The system is ridiculously powerful and satisfying.
@@ -50,40 +51,38 @@ I'm excited for this to be something anyone can use!
 <a name="overview"></a>
 ## Overview
 
-The idea is to create a promise by constructing a URL (URL as UI!) and to mark a promise complete by surfing to that URL and checking a box.
-By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function) we can show a real-time reliability percentage for each user.
+You create a promise by constructing a URL (URL as UI!) and you mark a promise complete by surfing to that URL and checking a box.
+By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function) we show a real-time reliability percentage for each user.
 
-Our goal is to first deploy something that works for ourselves as the simplest possible CRUD app.
+We'll first deploy something that works for ourselves as the simplest possible CRUD app.
 No logins, no user accounts, no security, nothing.
 Anyone can surf to the URL for any promise and have carte blanche on changing it in any way.
 We just store all the promises and show the reliability statistics based on them.
 
-Here's a walk-through of what needs to happen for a generic example of Bob promising to do a thing by noon:
+Here's a walk-through of what needs to happen for a generic example of Jo promising to do a thing by noon:
 
-1. Bob surfs to `bob.commits.to/do_a_thing/by/noon` 
-(see "[Creation on GET](#creation-on-get)")
-2. The system checks if promise `do_a_thing` exists for `bob` yet 
-(see "[Uniqueness of Promise Names](#uniqueness-of-promise-names)")
-3. If not, create a promise `do_a_thing` for user `bob` 
-(see "[Promise Data Structure](#promise-data-structure)" and 
-"[Date Parsing](#date-parsing)")
-4. The page served up for `bob.commits.to/do_a_thing/by/noon` shows a form with all the promise fields 
-(see "[Marking Promises Fulfilled](#marking-promises-fulfilled)"), 
-a big countdown to the deadline, and 
-any late penalty if the deadline has passed 
-(see "[Late Penalties](#late-penalties)")
-5. In the header or corner of the page should be Bob's overall reliability across all his promises 
-(see "[Computing Statistics](#computing-statistics)")
-6. Also on the page: a link to create a calendar entry
-(see "[Calendar Integration](#calendar-integration)")
-7. (We're eager to add Beeminder integration
-(see "[For Later: Beeminder Integration](#beeminder-integration)")
+1. Jo surfs to `jo.commits.to/do_a_thing/by/noon` 
+(see "[Creation on GET](#get)")
+2. The system checks if promise `do_a_thing` exists for `jo` yet 
+(see "[Parsing Dates and Promise Uniqueness](#dates)")
+3. If not, create promise `do_a_thing` for user `jo` 
+(see "[Promise Data Structure](#datastruct)")
+4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with all the promise fields 
+(see "[Marking Promises Fulfilled](#mark)")
+5. It also shows a big countdown to the deadline and any late penalty if the deadline has passed 
+(see "[Late Penalties](#late)")
+6. In the header or corner of the page should be Jo's overall reliability across all her promises 
+(see "[Computing Statistics](#stats)")
+7. Also on the page: a link to create a calendar entry
+(see "[Calendar Integration](#cal)")
+8. (We're eager to add 
+[Beeminder Integration](#beem)
 but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
-9. If you go to `bob.commits.to` or `bob.promises.to` with no slug then show Bob's overall reliability score and a list of all his promises
+9. If you go to `jo.commits.to` or `jo.promises.to` with no slug you see Jo's overall reliability score and a list of all her promises, sorted by due date would be nice
 
 
-<a name="creation-on-get"></a>
+<a name="get"></a>
 ## Creation on GET
 
 Creating an object in a database on the server in response to a GET request is pretty unkosher. 
@@ -94,7 +93,7 @@ Also it's a nice feature how every yourname.promises.to URL you type gets almost
 We'll address spiders and such -- like the Googlebot trying to fetch yourname.promises.to/robots.txt -- as they're a problem.
 
 
-<a name="promise-data-structure"></a>
+<a name="datastruct"></a>
 ## Promise Data Structure
 
 The fundamental object in the promises.to app is of course the promise, aka the commitment.
@@ -140,12 +139,11 @@ Here are some other ideas for fields, that we can worry about as the project evo
 ### Importing Historical Data
 
 I (dreev) have been manually tracking my promises for a few months now and would like to import my data to initialize the database, as soon as we have the MVP functional.
-My data now lives in a 
-[public Google spreadsheet](https://docs.google.com/spreadsheets/d/1gvq0KEhj8lT8epIUUT-rx2rPbzbmIRZFP0kLXcvBHDU/edit?usp=sharing)
+My data now lives in a `data/promises.json` in the Glitch app
 where I continue to edit it.
 This should also serve as good real-world data to test the implementation.
 
-<a name="marking-promises-fulfilled"></a>
+<a name="mark"></a>
 ## Marking Promises Fulfilled
 
 There are two ways to do this -- basic and advanced.
@@ -153,7 +151,7 @@ For the MVP we'll implement whichever one is easier, or both.
 Coder's discretion!
 
 In both cases the underlying fields are the same 
-(see the "[Promise Data Structure](#promise-data-structure)" section).
+(see "[Promise Data Structure](#datastruct)").
 And again, no logins or restrictions at all.
 Anyone hitting a promise's URL can edit anything any time.
 
@@ -161,12 +159,13 @@ Anyone hitting a promise's URL can edit anything any time.
 Also it might be bad for `user` and `slug` to not match what's in the urtext.
 So also `urtext` won't be editable.)
 
-In both basic and advanced the user can edit the `tdue` field to pick any date/time as the deadline.
+In both basic and advanced mode the user can edit the `tdue` field to pick any date/time as the deadline.
 Initially the due date is determined by parsing the urtext 
-(see "[Date Parsing](#date-parsing)")
+(see "[Parsing Dates and Promise Uniqueness](#dates)")
 but the user has free rein to change it.
 Yes, it defeats the point if you can keep changing the deadline but maybe the honor system will work surprisingly well.
-In any case we have ideas for later for how to further discourage cheating (see "[For Later: Public Changelog](#public-changelog").
+In any case we have ideas for later for how to further discourage cheating 
+(see "[For Later: Public Changelog](#changelog)").
 
 ### Basic
 
@@ -178,7 +177,7 @@ Unchecking the box sets `tfin` and `xfin` both back to null.
 
 In advanced mode the user can edit all of the following fields:
 
-* `tini` (initially the timestamp of the [first GET request](#creation-on-get))
+* `tini` (initially the timestamp of the [first GET request](#get))
 * `tdue`
 * `tfin`
 * `xfin`
@@ -202,46 +201,44 @@ If `xfin` is 0 then put "completion" in scare quotes and add a parenthetical:
 > (Or the date/time you officially gave up in this case.)
 
 **For later:**
-Whenever anything about the promise changes it should be automatically mirrored in Beeminder (see the "[For Later: Beeminder Integration](#beeminder-integration)" section).
+Whenever anything about the promise changes it should be automatically mirrored in Beeminder 
+(see "[For Later: Beeminder Integration](#beem)").
 
 
-<a name="uniqueness-of-promise-names"></a>
-## Uniqueness of Promise Names
+<a name="dates"></a>
+## Parsing Dates and Promise Uniqueness
 
-What should happen if alice says 
+First, what should happen if alice says 
 `alice.commits.to/send_the_report/by/thu` one week and then says 
 `alice.commits.to/send_the_report/by/fri` the next week?
 
 Answer: treat them as the same promise.
 I.e., key on just `user`+`'/'`+`slug`.
 
-In practice it seems to be easy to make an unlimited number of unique names for promises and if there's a collision it will be perfectly clear to the user why and what to do about it.
+In practice it seems to be easy to make an unlimited number of unique names for promises and if there is a collision it's perfectly clear to the user why and what to do about it.
+Namely, change the slug!
+Later we can consider letting the user change the existing slug if they're ok with any links to the old promise pointing at the new one instead.
+But for the MVP slugs are just always unique (per user).
 
-One thing to do about it is just let the user manually rename the old promise.
-It's up to the user whether they're ok with any links to the old promise pointing at the new promise.
+So what does the `/by/` part of the URL mean?
+Very little!
+If the promise is first being created then we run it through a date parser and initialize the due date to whatever it says.
+If there's no `/by/...` part or we couldn't parse it as a date/time, `tdue` defaults to a week from now.
+And if the promise already exists -- i.e., the user and slug match an existing promise -- then anything in the urtext besides the user and slug is completely ignored.
+We just show the page for the existing promise.
 
-Again, carte blanche to change any of the promise fields.
-Straight up CRUD and assume the user knows what they're doing.
+(In the future we'll want to not drop any information on the floor so we'll store all the URLs by which a promise was accessed.
+In the meantime we can find those in the access logs if we need them.)
 
+In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
+(see "[Marking Promises Fulfilled](#mark)").
 
-<a name="date-parsing"></a>
-## Date Parsing
-
-Chris Butler found this date parser that seems excellent:
-<http://blog.metamorphium.com/Sherlock/>
-But let's not blindly trust our parsing of the date from the URL, or even make it important to include a date.
-
-For the MVP we'll run the `/by/...` part of the urtext through the date parser and initialize `tdue` to whatever it says, when creating the promise.
-If there's no `/by/...` part or we couldn't parse it as a date/time, default to a week from now.
-Then, per the previous sections, the user (or anyone) can change it however they like after the promise is created.
-
-When you hit a URL for a promise that already exists -- i.e., the user and slug match an existing promise -- then we show the page for that promise and completely ignore whatever comes after the slug in the URL.
-
-(In the future we'll want to not drop that new information on the floor but in the meantime we can find it in the access logs if needed.
-In the meantime, the `/by/...` part of the URL, and in fact anything after the slug, is strictly advisory.)
+*Implementation note: Chris Butler found 
+[the Sherlock date parser](http://blog.metamorphium.com/Sherlock/)
+which seems excellent.*
 
 
-<a name="late-penalties"></a>
+<a name="late"></a>
 ## Late Penalties
 
 A big part of promises.to is tracking how reliable you are.
@@ -263,7 +260,8 @@ Here's a plot of that function -- technically the fraction of credit remaining a
 For example, `credit(0)` is 1 (no penalty) and `credit(3600)` is 0.999 (most of the credit for being just an hour late).
 
 The implementation of this is written and tested and lives in `lib/latepenalty.js`.
-See the "[Computing Statistics](#computing-statistics)" section for how to actually use this in the app or read on for more on why we like this weirdo function.
+See "[Computing Statistics](#stats)" 
+for how to actually use this in the app or read on for more on why we like this weirdo function.
 
 ### Rationale for the Crazy Late Penalty Function
 
@@ -293,7 +291,7 @@ If you hit that then you still get 10% credit.
 After that it drops pretty quickly to 1% and asymptotically approaches 0%, without ever reaching it.
 
 
-<a name="computing-statistics"></a>
+<a name="stats"></a>
 ## Computing Statistics
 
 We'll care about the following statistics initially:
@@ -306,14 +304,14 @@ We'll care about the following statistics initially:
 
 ### Individual Promises
 
-The relevant fields (see the "[Promise Data Structure](#promise-data-structure)" section) are:
+The relevant fields (see "[Promise Data Structure](#datastruct)") are:
 
 * `xfin` &mdash; a promise's fulfilled fraction, between 0 and 1, default 0
 * `tfin` &mdash; when the promise was (fractionally) fulfilled
 * `tdue` &mdash; promise's deadline
 
 And we'll take `tnow` to be the current unixtime.
-See the "[Late Penalties](#late-penalties)" section where we define the `credit()` function for how much credit you get for a promise as a function of how late you fulfill it.
+See "[Late Penalties](#late)" where we define the `credit()` function for how much credit you get for a promise as a function of how late you fulfill it.
 
 For a specific promise, displayed prominently at the URL for the promise, we compute the late penalty and max credit as follows:
 
@@ -327,7 +325,8 @@ maxcred = ox * c // ie, tfin minus the late penalty so far
 
 The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `xfin` or `tfin` change.
 
-See "[Marking Promises Fulfilled](#marking-promises-fulfilled)" for handling the cases that `xfin` is specified but not `tfin` or vice versa.
+See "[Marking Promises Fulfilled](#mark)" 
+for handling the cases that `xfin` is specified but not `tfin` or vice versa.
 The code above is robust to that -- we'll just show a warning to the user.
 
 (To be clear, if, say, `xfin` is 50% and `tfin` is 2017-10-31 that isn't meant like a progress meter -- "promise is 50% complete as of the 31st" -- though the user could manually treat it that way.
@@ -375,7 +374,7 @@ Especially cool is how it will tick down in real time when one of your deadlines
 (Dreev recommends React for having numbers like that always updated in real time.)
 
 
-<a name="calendar-integration"></a>
+<a name="cal"></a>
 ## Calendar Integration
 
 This is important enough and easy enough to be part of even the initial MVP.
@@ -405,7 +404,7 @@ Chris Butler wrote much of the initial code.
 <br>
 <br>
 
-<a name="beeminder-integration"></a>
+<a name="beem"></a>
 ## For Later: Beeminder Integration
 
 We'd like this to be part of the MVP but it means having actual user logins and storing a Beeminder access token, so for the very initial MVP we'll leave this out.
@@ -452,7 +451,7 @@ The promises.to app's interactions with Beeminder (via Beeminder API calls) are 
 * Green: deadline in more than 72 hours
 
 
-<a name="public-changelog"></a>
+<a name="changelog"></a>
 ## For Later: Public Changelog
 
 I think this is the most elegant and flexible solution to prevent cheating.
@@ -481,21 +480,19 @@ Even Later:
 2. Display name, e.g., "Alice" as opposed to username "alice"
 
 
-## For Later: Ideas for parsing (that I mostly dislike)
+## For Later: Humanizing Slugs
+
+I don't actually like these, just brainstorming:
 
 1. **Magic spaces**:
    Whichever non-alphanumeric character is most common in the urtext, that's 
-   what's assumed to be a space and is replaced with spaces before parsing.
+   what's treated as a space
 2. **Less magical version**:
    A non-alphanumeric character must follow "alice.promises.to/" and that
    character is taken as the ersatz space. Eg:
    alice.promises.to/_start_her_promises_with_underscores
-3. **Flexibility on the '/by/' part**:
-   Requiring the string '/by/' to appear in the promise URL means no ambiguity
-   about where to start parsing the deadline. But the Chrono parsing library 
-   actually does great taking the whole string like "foo the bar by noon 
-   tomorrow" and figuring out the time. We could also just take the last
-   occurrence of "by" and parse everything after it as the deadline.
+3. **Zero magic**:
+   Never tamper with the slug at all.
 
 For the MVP we definitely just want to use the slugs as given.
 At most we can apply a `humanize()` function to them when displaying the promise on the page that could, for example, replace underscores with spaces.
@@ -504,18 +501,17 @@ It's a can of worms so for the MVP we should pick something very simple and only
 
 ## For Later: Calendar as UI
 
-This is totally at odds with the current design but before we had the URLs-as-UI idea we thought you'd create promises by creating calendar entries and use the calendar API to automatically capture those.
+This is totally at odds with the current spec but before we had the URLs-as-UI idea we thought you'd create promises by creating calendar entries and use the calendar API to automatically capture those.
 
-There are various ways to do add calendar entries with very low friction already. 
-Then that needs to automatically trigger promises.to to capture each calendar entry.
+There are various ways to add calendar entries with very low friction already. 
+Then that would need to automatically trigger promises.to to capture each calendar entry.
 (I'm doing that now with IFTTT to send promises to Beeminder.)
 
-And maybe it's fine for *every* calendar entry to get automatically added. 
-Some of them won't be promises but that's fine -- you can just mark them as 
-non-promises or delete them and they won't count. 
-If they are promises then you need to manually mark them as fulfilled or not. 
+And maybe it'd be fine for *every* calendar entry to get automatically added. 
+Some of them wouldn't be promises but that's fine -- you could just mark them as non-promises or delete them and they wouldn't count. 
+If they were promises then you'd need to manually mark them as fulfilled or not. 
 Beeminder (plus the embarrassment of having your reliability percentage drop 
-when a deadline passes) should suffice to make sure you remember to do that.
+when a deadline passes) would suffice to make sure you remember to do that.
 
 Again, this is moot for now while we work on the URL-as-UI version.
 
