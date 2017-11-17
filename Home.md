@@ -1,10 +1,5 @@
 # The I-Will System: Functional Specification
 
-#### Last Updated: 2017-11-16
-
------
-
-<a name="preamble"></a>
 ## Preamble
 
 Can you hear yourself casually saying to a coworker,
@@ -62,27 +57,27 @@ We just store all the promises and show the reliability statistics based on them
 Here's a walk-through of what needs to happen for a generic example of Jo promising to do a thing by noon:
 
 1. Jo surfs to `jo.commits.to/do_a_thing/by/noon` 
-(see "[Creation on GET](#get)")
+(see "[Creation on GET](#creation-on-get)")
 2. The system checks if promise `do_a_thing` exists for `jo` yet 
-(see "[Parsing Dates and Promise Uniqueness](#dates)")
+(see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 3. If not, create promise `do_a_thing` for user `jo` 
-(see "[Promise Data Structure](#datastruct)")
+(see "[Promise Data Structure](#promise-data-structure)")
 4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with all the promise fields 
-(see "[Marking Promises Fulfilled](#mark)")
+(see "[Marking Promises Fulfilled](#marking-promises-fulfilled)")
 5. It also shows a big countdown to the deadline and any late penalty if the deadline has passed 
-(see "[Late Penalties](#late)")
+(see "[Late Penalties](#late-penalties)")
 6. In the header or corner of the page should be Jo's overall reliability across all her promises 
-(see "[Computing Statistics](#stats)")
+(see "[Computing Statistics](#computing-statistics)")
 7. Also on the page: a link to create a calendar entry
-(see "[Calendar Integration](#cal)")
+(see "[Calendar Integration](#calendar-integration)")
 8. (We're eager to add 
-[Beeminder Integration](#beem)
+[Beeminder Integration](#for-later-beeminder-integration)
 but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
 9. If you go to `jo.commits.to` or `jo.promises.to` with no slug you see Jo's overall reliability score and a list of all her promises, sorted by due date would be nice
 
 
-<a name="get"></a>
+<a name="creation-on-get"></a>
 ## Creation on GET
 
 Creating an object in a database on the server in response to a GET request is pretty unkosher. 
@@ -93,7 +88,7 @@ Also it's a nice feature how every yourname.promises.to URL you type gets almost
 We'll address spiders and such -- like the Googlebot trying to fetch yourname.promises.to/robots.txt -- as they're a problem.
 
 
-<a name="datastruct"></a>
+<a name="promise-data-structure"></a>
 ## Promise Data Structure
 
 The fundamental object in the promises.to app is of course the promise, aka the commitment.
@@ -143,7 +138,7 @@ My data now lives in a `data/promises.json` in the Glitch app
 where I continue to edit it.
 This should also serve as good real-world data to test the implementation.
 
-<a name="mark"></a>
+<a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
 
 There are two ways to do this -- basic and advanced.
@@ -151,7 +146,7 @@ For the MVP we'll implement whichever one is easier, or both.
 Coder's discretion!
 
 In both cases the underlying fields are the same 
-(see "[Promise Data Structure](#datastruct)").
+(see "[Promise Data Structure](#promise-data-structure)").
 And again, no logins or restrictions at all.
 Anyone hitting a promise's URL can edit anything any time.
 
@@ -161,11 +156,11 @@ So also `urtext` won't be editable.)
 
 In both basic and advanced mode the user can edit the `tdue` field to pick any date/time as the deadline.
 Initially the due date is determined by parsing the urtext 
-(see "[Parsing Dates and Promise Uniqueness](#dates)")
+(see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 but the user has free rein to change it.
 Yes, it defeats the point if you can keep changing the deadline but maybe the honor system will work surprisingly well.
 In any case we have ideas for later for how to further discourage cheating 
-(see "[For Later: Public Changelog](#changelog)").
+(see "[For Later: Public Changelog](#for-later-public-changelog)").
 
 ### Basic
 
@@ -177,7 +172,7 @@ Unchecking the box sets `tfin` and `xfin` both back to null.
 
 In advanced mode the user can edit all of the following fields:
 
-* `tini` (initially the timestamp of the [first GET request](#get))
+* `tini` (initially the timestamp of the [first GET request](#creation-on-get))
 * `tdue`
 * `tfin`
 * `xfin`
@@ -202,10 +197,10 @@ If `xfin` is 0 then put "completion" in scare quotes and add a parenthetical:
 
 **For later:**
 Whenever anything about the promise changes it should be automatically mirrored in Beeminder 
-(see "[For Later: Beeminder Integration](#beem)").
+(see "[For Later: Beeminder Integration](#for-later-beeminder-integration)").
 
 
-<a name="dates"></a>
+<a name="parsing-dates-and-promise-uniqueness"></a>
 ## Parsing Dates and Promise Uniqueness
 
 First, what should happen if alice says 
@@ -231,14 +226,14 @@ We just show the page for the existing promise.
 In the meantime we can find those in the access logs if we need them.)
 
 In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
-(see "[Marking Promises Fulfilled](#mark)").
+(see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
 
 *Implementation note: Chris Butler found 
 [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/)
 which seems excellent.*
 
 
-<a name="late"></a>
+<a name="late-penalties"></a>
 ## Late Penalties
 
 A big part of promises.to is tracking how reliable you are.
@@ -260,7 +255,7 @@ Here's a plot of that function -- technically the fraction of credit remaining a
 For example, `credit(0)` is 1 (no penalty) and `credit(3600)` is 0.999 (most of the credit for being just an hour late).
 
 The implementation of this is written and tested and lives in `lib/latepenalty.js`.
-See "[Computing Statistics](#stats)" 
+See "[Computing Statistics](#computing-statistics)" 
 for how to actually use this in the app or read on for more on why we like this weirdo function.
 
 ### Rationale for the Crazy Late Penalty Function
@@ -291,7 +286,7 @@ If you hit that then you still get 10% credit.
 After that it drops pretty quickly to 1% and asymptotically approaches 0%, without ever reaching it.
 
 
-<a name="stats"></a>
+<a name="computing-statistics"></a>
 ## Computing Statistics
 
 We'll care about the following statistics initially:
@@ -304,14 +299,15 @@ We'll care about the following statistics initially:
 
 ### Individual Promises
 
-The relevant fields (see "[Promise Data Structure](#datastruct)") are:
+The relevant fields (see "[Promise Data Structure](#promise-data-structure)") are:
 
 * `xfin` &mdash; a promise's fulfilled fraction, between 0 and 1, default 0
 * `tfin` &mdash; when the promise was (fractionally) fulfilled
 * `tdue` &mdash; promise's deadline
 
 And we'll take `tnow` to be the current unixtime.
-See "[Late Penalties](#late)" where we define the `credit()` function for how much credit you get for a promise as a function of how late you fulfill it.
+See "[Late Penalties](#late-penalties)" 
+where we define the `credit()` function for how much credit you get for a promise as a function of how late you fulfill it.
 
 For a specific promise, displayed prominently at the URL for the promise, we compute the late penalty and max credit as follows:
 
@@ -325,7 +321,7 @@ maxcred = ox * c // ie, tfin minus the late penalty so far
 
 The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `xfin` or `tfin` change.
 
-See "[Marking Promises Fulfilled](#mark)" 
+See "[Marking Promises Fulfilled](#marking-promises-fulfilled)" 
 for handling the cases that `xfin` is specified but not `tfin` or vice versa.
 The code above is robust to that -- we'll just show a warning to the user.
 
@@ -374,7 +370,7 @@ Especially cool is how it will tick down in real time when one of your deadlines
 (Dreev recommends React for having numbers like that always updated in real time.)
 
 
-<a name="cal"></a>
+<a name="calendar-integration"></a>
 ## Calendar Integration
 
 This is important enough and easy enough to be part of even the initial MVP.
@@ -404,7 +400,7 @@ Chris Butler wrote much of the initial code.
 <br>
 <br>
 
-<a name="beem"></a>
+<a name="for-later-beeminder-integration"></a>
 ## For Later: Beeminder Integration
 
 We'd like this to be part of the MVP but it means having actual user logins and storing a Beeminder access token, so for the very initial MVP we'll leave this out.
@@ -451,7 +447,7 @@ The promises.to app's interactions with Beeminder (via Beeminder API calls) are 
 * Green: deadline in more than 72 hours
 
 
-<a name="changelog"></a>
+<a name="for-later-public-changelog"></a>
 ## For Later: Public Changelog
 
 I think this is the most elegant and flexible solution to prevent cheating.
@@ -528,7 +524,7 @@ but no one else would.
 In the MVP we can skip the approval UI and worry about abuse like that the first time it's a problem, which I predict will be after promises.to is a million dollar company.
 
 
-<a name="inactive"></a>
+<a name="for-later-active-vs-inactive-promises"></a>
 ## For Later: Active vs Inactive Promises
 
 Here's a big can of worms: It might be nice to reuse slugs!
@@ -549,7 +545,7 @@ If you want to reuse a slug for a new promise it's up to you to rename (create a
 Speaking of which, see the next section on changing slugs and urtexts.
 
 
-<a name="changeslug"></a>
+<a name="for-later-changing-slugs-and-urtexts"></a>
 ## For Later: Changing Slugs and Urtexts
 
 I sometimes dash out a promise URL on my phone but later would prefer a better slug.
