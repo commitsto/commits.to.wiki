@@ -546,6 +546,29 @@ New plan is to just treat user/slug pairs as necessarily unique.
 If you want to reuse a slug for a new promise it's up to you to rename (create a new slug for) the old promise first.
 
 
+## For Later: Changing Slugs and Urtexts
+
+I sometimes dash out a promise URL on my phone but later would prefer a better slug.
+Maybe I'm sure no one is going to click on the original one (I continue to be surprised how little people click on these URLs, especially once the novelty wears off) and would like to just change it and let the original link break.
+It's probably bad to just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
+Or maybe you only made the promise verbally and logged it directly via the address bar of your browser.
+
+Whatever the reason, you want to change a promise's slug.
+We could just let you do that.
+One concern with this is you'd be making the urtext not match the slug.
+I can't think of any specific trouble that would cause but it seems somehow unhygienic.
+You could address that concern by having the user edit the urtext itself and reparsing the new slug.
+The other concern is the validation to make sure the new slug isn't taken.
+
+But those aren't too onerous and I think this could be worth it soon after the MVP.
+Namely, let the user edit the urtext, showing in real time what the new slug would be and if it's taken.
+If it's not taken (or the urtext edit doesn't alter the slug) then let it the user hit submit.
+
+Finally, some pie in the sky for later still:
+What if the user could somehow add 301-redirects willy-nilly?
+Then you could change URLs without breaking links.
+
+
 ## For Posterity: Domain Name Ideas
 
 * dreev.es/will/ (for anyone who has a domain for their own name)
