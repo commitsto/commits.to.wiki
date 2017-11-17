@@ -1,6 +1,6 @@
 # The I-Will System: Functional Specification
 
-#### Last Updated: 2017-11-10
+#### Last Updated: 2017-11-16
 
 -----
 
