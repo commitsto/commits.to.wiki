@@ -105,7 +105,7 @@ The following are the database fields for the Promises table:
 * (`firm`: true when the due date is confirmed and can't be edited again )
 * (`void`: true if the promise became unfulfillable or moot )
 * (`clix`: number of clicks a promise has gotten )
-* `bmid`: the id of the Beeminder datapoint for this promise
+* (`bmid`: the id of the Beeminder datapoint for this promise )
 
 (The ones in the parentheses we can ignore for the MVP, though `note` and `clix` may be easy enough to go ahead and throw in there.)
 
@@ -126,7 +126,8 @@ For example:
 
 Here are some other ideas for fields, that we can worry about as the project evolves:
 
-* Public changelog for justifying things like changes to the due date
+* [Public changelog](#for-later-public-changelog) 
+for justifying things like changes to the due date
 * List of all URLs ever used to access this promise
 * Whether the promise was created by the actual user (if they were logged in and were the first to click on it) or by another logged-in user or by someone not logged in
 * Information about the client (browser, geoIP, etc) that originally created the promise
@@ -134,9 +135,10 @@ Here are some other ideas for fields, that we can worry about as the project evo
 ### Importing Historical Data
 
 I (dreev) have been manually tracking my promises for a few months now and would like to import my data to initialize the database, as soon as we have the MVP functional.
-My data now lives in a `data/promises.json` in the Glitch app
-where I continue to edit it.
+My data now lives in `data/promises.json` in the Glitch app
+where I continue to add to it and edit it.
 This should also serve as good real-world data to test the implementation.
+
 
 <a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
@@ -152,7 +154,8 @@ Anyone hitting a promise's URL can edit anything any time.
 
 (Exceptions: The `user` and `slug` fields won't be editable because they form the unique identifier for the promise and we don't want to have to validate uniqueness when submitting the form.
 Also it might be bad for `user` and `slug` to not match what's in the urtext.
-So also `urtext` won't be editable.)
+So also `urtext` won't be editable.
+See "[For Later: Changing Slugs and Urtexts](#for-later-changing-slugs-and-urtexts)".)
 
 In both basic and advanced mode the user can edit the `tdue` field to pick any date/time as the deadline.
 Initially the due date is determined by parsing the urtext 
@@ -183,17 +186,13 @@ The `xfin` and `tfin` fields should either both be null -- meaning the promise i
 I.e., when a promise is marked (fractionally) fulfilled, it needs a date that that happened.
 Instead of enforcing that, we'll show warning/error messages like so:
 
-If `xfin` is null and `tfin` is specified: show:
+If `xfin` is null and `tfin` is specified, show:
 
 > Error: Promise fulfilled at `tfin` but needs fraction fulfilled!
 
-If `xfin` is specified but `tfin` is null, show:
+If `xfin` is 1 but `tfin` is null, show:
 
-> Warning: Promise marked {`xfin*100`}% done but needs completion date!
-
-If `xfin` is 0 then put "completion" in scare quotes and add a parenthetical:
-
-> (Or the date/time you officially gave up in this case.)
+> Warning: Promise marked done but needs completion date!
 
 **For later:**
 Whenever anything about the promise changes it should be automatically mirrored in Beeminder 
@@ -336,7 +335,9 @@ We call those pending promises, where there's still time to get full credit:
 
 ```javascript
 // A promise p is pending if it's pre-deadline and not marked totally done
-function isPending(p) { return tnow < p.tdue && p.xfin !== 1 }
+function isPending(p) { 
+  return (p.tdue === null || tnow < p.tdue) && p.xfin !== 1
+}
 ```
 
 And we optimistically assume that any promise you're late on you're going to fulfill in the next instant.
