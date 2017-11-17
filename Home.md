@@ -528,6 +528,7 @@ but no one else would.
 In the MVP we can skip the approval UI and worry about abuse like that the first time it's a problem, which I predict will be after promises.to is a million dollar company.
 
 
+<a name="inactive"></a>
 ## For Later: Active vs Inactive Promises
 
 Here's a big can of worms: It might be nice to reuse slugs!
@@ -545,24 +546,34 @@ never mind, I don't think this works!
 New plan is to just treat user/slug pairs as necessarily unique.
 If you want to reuse a slug for a new promise it's up to you to rename (create a new slug for) the old promise first.
 
+Speaking of which, see the next section on changing slugs and urtexts.
 
+
+<a name="changeslug"></a>
 ## For Later: Changing Slugs and Urtexts
 
 I sometimes dash out a promise URL on my phone but later would prefer a better slug.
-Maybe I'm sure no one is going to click on the original one (I continue to be surprised how little people click on these URLs, especially once the novelty wears off) and would like to just change it and let the original link break.
-It's probably bad to just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
+Maybe I'm sure no one is going to click on the original one (I continue to be surprised how infrequently people click on these URLs, especially once the novelty wears off) and would like to just change it and let the original link break.
+You should never just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
 Or maybe you only made the promise verbally and logged it directly via the address bar of your browser.
 
-Whatever the reason, you sometimes want to change a promise's slug.
-We could just let you do that.
-One concern though is you'd be making the urtext not match the slug.
-I can't think of any specific trouble that would cause but it seems unhygienic.
-You could address that concern by having the user edit the urtext itself and reparsing the new slug.
-The other concern is the validation to make sure the new slug isn't taken.
+Or maybe alice.commits.to/send_the_report was dispatched and everyone knows it and now you want to promise to send_the_report again.
+The most un-can-of-worms-y way to do that is to rename the old promise to alice.commits.to/send_the_report-old or alice.commits.to/archived:send_the_report or something and then just start over with alice.commits.to/send_the_report like usual.
 
-But those aren't too onerous and I think this could be worth it soon after the MVP.
-Namely, let the user edit the urtext, showing in real time what the new slug would be and if it's taken.
+(That could even be an Official Convention so that any promise page for "foo" would look up and display links to any "foo-old1", "foo-old2", etc promises at the bottom with a "looking for one of these previous incarnations of this promise?".
+The UI could help too: maybe promises have an archive button which replaces the slug "foo" with "foo-old", or "foo-old2" if there's already a "foo-old", etc.)
+
+But whatever the reason, you sometimes want to change a promise's slug.
+We could just let you do that.
+Except we shouldn't let the urtext get out of sync with the slug.
+I don't know why exactly but it feels too unhygienic, which is to say I think it will cause problems later.
+For debugging if nothing else.
+Solution: let the user edit the urtext itself and reparse the new slug.
+As the user edits the urtext we show in real time what the new slug would be and if it's taken.
 If it's not taken (or the urtext edit doesn't alter the slug) then let the user hit submit.
+
+I don't think that's too onerous to implement and will be worth it soon after the MVP.
+At least the renaming, if not the whole archiving/reusing convention.
 
 Finally, some pie in the sky for later still:
 What if the user could somehow add 301-redirects willy-nilly?
