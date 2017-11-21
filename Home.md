@@ -161,8 +161,8 @@ In both basic and advanced mode the user can edit the `tdue` field to pick any d
 Initially the due date is determined by parsing the urtext 
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 but the user has free rein to change it.
-Yes, it defeats the point if you can keep changing the deadline but maybe the honor system will work surprisingly well.
-In any case we have ideas for later for how to further discourage cheating 
+Yes, it defeats the point if you can keep changing the deadline but for the MVP, honor system!
+We have ideas for later for how to further discourage cheating 
 (see "[For Later: Public Changelog](#for-later-public-changelog)").
 
 ### Basic
@@ -181,18 +181,41 @@ In advanced mode the user can edit all of the following fields:
 * `xfin`
 
 In this case marking a promise (partially) fulfilled just means editing the `xfin` field and the `tfin` field to be non-null.
+Some combinations of `tfin` and `xfin` don't make sense so we'll consider each possibility.
 
-The `xfin` and `tfin` fields should either both be null -- meaning the promise is still awaiting completion -- or neither be null.
-I.e., when a promise is marked (fractionally) fulfilled, it needs a date that that happened.
-Instead of enforcing that, we'll show warning/error messages like so:
+##### Case 1: `tfin` null, `xfin` null
 
-If `xfin` is null and `tfin` is specified, show:
+The promise is unfulfilled.
+This is the default state.
 
-> Error: Promise fulfilled at `tfin` but needs fraction fulfilled!
+##### Case 2: `tfin` specified, `xfin` null
 
-If `xfin` is 1 but `tfin` is null, show:
+This combination doesn't make sense.
+We won't prohibit it but will show this on the page:
+
+> Error: Promise fulfilled at [`tfin`] but needs fraction fulfilled!
+
+We also won't worry about `tfin` possibly being in the future, although that's also weird.
+
+##### Case 3: `tfin` null, `0 <= xfin < 1` 
+
+This is just the user treating `xfin` like a progress bar.
+"I haven't marked it done but I'm 75% of the way there!"
+If it's before the deadline then the `isPending()` function in
+"[Computing Statistics](#computing-statistics)"
+will count the promise as pending, meaning it won't count for or against your reliability score.
+If it's after the deadline then we optimistically assume you'll complete it in the next instant and show your remaining credit accordingly.
+(Again, see "[Computing Statistics](#computing-statistics)".)
+
+##### Case 4: `tfin` null, `xfin` 1
+
+Another combination that doesn't make sense.
+If you're 100% done then there must be a date that that happened.
+So show this on the page:
 
 > Warning: Promise marked done but needs completion date!
+
+<br>&nbsp;<br>
 
 **For later:**
 Whenever anything about the promise changes it should be automatically mirrored in Beeminder 
@@ -227,10 +250,11 @@ In the meantime we can find those in the access logs if we need them.)
 In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
 
-*Implementation note: Chris Butler found 
+-----
+> *Implementation note: Chris Butler found 
 [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/)
 which seems excellent.*
-
+-----
 
 <a name="late-penalties"></a>
 ## Late Penalties
@@ -253,7 +277,8 @@ Here's a plot of that function -- technically the fraction of credit remaining a
 
 For example, `credit(0)` is 1 (no penalty) and `credit(3600)` is 0.999 (most of the credit for being just an hour late).
 
-The implementation of this is written and tested and lives in `lib/latepenalty.js`.
+The implementation of this is 
+[written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js).
 See "[Computing Statistics](#computing-statistics)" 
 for how to actually use this in the app or read on for more on why we like this weirdo function.
 
@@ -298,35 +323,50 @@ We'll care about the following statistics initially:
 
 ### Individual Promises
 
-The relevant fields (see "[Promise Data Structure](#promise-data-structure)") are:
+The relevant fields 
+(see "[Promise Data Structure](#promise-data-structure)") 
+are:
 
 * `xfin` &mdash; a promise's fulfilled fraction, between 0 and 1, default 0
 * `tfin` &mdash; when the promise was (fractionally) fulfilled
 * `tdue` &mdash; promise's deadline
 
-And we'll take `tnow` to be the current unixtime.
+And we'll assume we can get the current unixtime in seconds with a `now()` function.
 See "[Late Penalties](#late-penalties)" 
 where we define the `credit()` function for how much credit you get for a promise as a function of how late you fulfill it.
+Here we optimistically assume that any promise you're late on you're going to fulfill in the next instant.
 
-For a specific promise, displayed prominently at the URL for the promise, we compute the late penalty and max credit as follows:
+-----
+> *Implementation note: In Javascript you get current unixtime in seconds with `Date.now()/1000`*
+-----
+
+For a specific promise, displayed prominently at the promise's URL, we compute the optimistic late penalty (fraction of credit lost so far by being late) and max credit (`xfin` minus the late penalty so far) as follows.
+First a handy function to compute the most possible credit (least late penalty) a promise will get, expressed as a fraction in (0,1]:
 
 ```javascript
-const ox = xfin === null ? 1    : xfin // optimistic xfin is 1
-const ot = tfin === null ? tnow : tfin // optimistic tfin is now
-const c = credit(ot - tdue)
-latepen = 1 - c  // fraction of credit lost by being late
-maxcred = ox * c // ie, tfin minus the late penalty so far
+// The most possible credit (least late penalty) a promise p can have
+function rosycredit(p) {
+  const ot = p.tfin === null ? now() : p.tfin   // optimistic tfin is now
+  return credit(ot - p.tdue)
+}
+```
+
+And then the key numbers to show in the UI:
+
+```javascript
+latepen = 1 - rosycredit(p) // show as "#{latepen*100}%" in the UI
+maxcred = (xfin === null ? 1 : xfin) * (1 - latepen) // also show as percent
 ```
 
 The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `xfin` or `tfin` change.
 
 See "[Marking Promises Fulfilled](#marking-promises-fulfilled)" 
-for handling the cases that `xfin` is specified but not `tfin` or vice versa.
-The code above is robust to that -- we'll just show a warning to the user.
+for handling the cases that `xfin` is specified but not `tfin` or vice versa, but the above code is robust to that and just always shows the most optimistic numbers.
 
 (To be clear, if, say, `xfin` is 50% and `tfin` is 2017-10-31 that isn't meant like a progress meter -- "promise is 50% complete as of the 31st" -- though the user could manually treat it that way.
 The idea is to treat the promise as being as done as it's going to get on Oct 31 and the credit you're getting is 50% of what you'd normally get.
-So you multiply that 50% by whatever the credit function says based on how much after the due date Oct 31 is.)
+No optimism about an `xfin` of 50%, only an `xfin` that's null.
+So you multiply that 50% by whatever the credit function says based on how much after the due date Oct 31 is and that's your max credit.)
 
 ### User's Overall Reliability
 
@@ -336,7 +376,7 @@ We call those pending promises, where there's still time to get full credit:
 ```javascript
 // A promise p is pending if it's pre-deadline and not marked totally done
 function isPending(p) { 
-  return (p.tdue === null || tnow < p.tdue) && p.xfin !== 1
+  return (p.tdue === null || now() < p.tdue) && p.xfin !== 1
 }
 ```
 
@@ -350,9 +390,7 @@ let denominator = 0
 user.promises.forEach(p => {
   if (isPending(p)) { pending++ } 
   else {
-    const ox = p.xfin === null ? 1    : p.xfin // optimistic xfin is 1
-    const ot = p.tfin === null ? tnow : p.tfin // optimistic tfin is now
-    numerator += ox * credit(ot - p.tdue)
+    numerator += (p.xfin === null ? 1 : p.xfin) * rosycredit(p)
     denominator += 1
   }
 })
@@ -392,7 +430,9 @@ No Calendar API needed that way -- just construct the link and if the user is lo
 
 # Credits
 
-Daniel Reeves wrote a blog post about the idea.
+Daniel Reeves wrote a 
+[blog post](http://blog.beeminder.com/will "Original blog post written 2 weeks after I started using this system manually")
+about the idea.
 Sergii Kalinchuk got the "promises.to" domain and is running the server that for now just forwards to Glitch.
 Marcin Borkowski had the idea for URLs-as-UI for creating promises.
 Chris Butler wrote much of the initial code.
@@ -438,6 +478,7 @@ The promises.to app's interactions with Beeminder (via Beeminder API calls) are 
 5. [LATER] Create the initial Beeminder goal when a user signs up for promises.to
 
 
+<a name="for-later-color-coding"></a>
 ## For Later: Color-coding
 
 * Gray: completed promises
@@ -463,6 +504,14 @@ I mean, people can cheat and game this in a million ways anyway so no restrictio
 
 (An alternative we were hashing out before was allowing you to edit the due date exactly once in case the system initially parsed it wrong or whatever.
 I think we'll be in a better position to make these kinds of design decisions after seeing more real-world usage. And I'm all for being super opinionated about things like not letting you edit deadlines.)
+
+
+## For Later: Future Discounting
+
+If you were late in the past but are always on time now, your past sins should fade over time.
+In other words, we should apply a discount rate to reliability scores.
+This is super straightforward and I (dreev) can add the code to do it when we're ready.
+I'm thinking 6% or 36% per year.
 
 
 ## For Later: Account Settings
