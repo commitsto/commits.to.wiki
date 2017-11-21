@@ -181,7 +181,9 @@ In advanced mode the user can edit all of the following fields:
 * `xfin`
 
 In this case marking a promise (partially) fulfilled just means editing the `xfin` field and the `tfin` field to be non-null.
-Some combinations of `tfin` and `xfin` don't make sense so we'll consider each possibility.
+Some combinations of `tfin` and `xfin` don't make sense so we'll consider each possibility:
+
+<blockquote>
 
 ##### Case 1: `tfin` null, `xfin` null
 
@@ -215,7 +217,13 @@ So show this on the page:
 
 > Warning: Promise marked done but needs completion date!
 
-<br>&nbsp;<br>
+In
+"[Computing Statistics](#computing-statistics)"
+this is treated optimistically as if the promise will be completed in the next instant.
+</blockquote>
+
+
+<!-- <br>&nbsp;<br> -->
 
 **For later:**
 Whenever anything about the promise changes it should be automatically mirrored in Beeminder 
