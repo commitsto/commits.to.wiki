@@ -62,7 +62,7 @@ Here's a walk-through of what needs to happen for a generic example of Jo promis
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 3. If not, create promise `do_a_thing` for user `jo` 
 (see "[Promise Data Structure](#promise-data-structure)")
-4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with all the promise fields 
+4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with some of the promise fields 
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)")
 5. It also shows a big countdown to the deadline and any late penalty if the deadline has passed 
 (see "[Late Penalties](#late-penalties)")
