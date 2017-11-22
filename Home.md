@@ -267,6 +267,12 @@ which seems excellent.*
 <a name="late-penalties"></a>
 ## Late Penalties
 
+-----
+> *Implementation note:
+> The implementation of this is 
+[written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js).*
+-----
+
 A big part of promises.to is tracking how reliable you are.
 Namely, what fraction of the promises you logged did you actually fulfill?
 And there's a fun twist: if you fulfill a promise late you get partial credit.
@@ -285,8 +291,6 @@ Here's a plot of that function -- technically the fraction of credit remaining a
 
 For example, `credit(0)` is 1 (no penalty) and `credit(3600)` is 0.999 (most of the credit for being just an hour late).
 
-The implementation of this is 
-[written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js).
 See "[Computing Statistics](#computing-statistics)" 
 for how to actually use this in the app or read on for more on why we like this weirdo function.
 
