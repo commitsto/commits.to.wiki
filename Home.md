@@ -349,7 +349,7 @@ where we define the `credit()` function for how much credit you get for a promis
 Here we optimistically assume that any promise you're late on you're going to fulfill in the next instant.
 
 -----
-> *Implementation note: In Javascript you get current unixtime in seconds with `Date.now()/1000`*
+> *Implementation note: In Javascript you get current unixtime in seconds with `Date.now()/1000` (just `Date.now()` returns it in milliseconds).*
 -----
 
 For a specific promise, displayed prominently at the promise's URL, we compute the optimistic late penalty (fraction of credit lost so far by being late) and max credit (`xfin` minus the late penalty so far) as follows.
@@ -358,6 +358,7 @@ First a handy function to compute the most possible credit (least late penalty) 
 ```javascript
 // The most possible credit (least late penalty) a promise p can have
 function rosycredit(p) {
+  if (p.tdue === null) { return 1 }
   const ot = p.tfin === null ? now() : p.tfin   // optimistic tfin is now
   return credit(ot - p.tdue)
 }
