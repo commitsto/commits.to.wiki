@@ -11,7 +11,7 @@ or
 And can you see yourself flaking out and failing to follow through on those things?
 
 Here's our solution to that problem!
-(We'll assume your name is Alice your coworker or friend is Bob.)
+(We'll assume your name is Alice and your coworker or friend is Bob.)
 Any time you make any 
 "<a href="http://blog.beeminder.com/will">I will</a>" 
 statement, let's say 
