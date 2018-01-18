@@ -300,15 +300,9 @@ It will never override a `tdue` that's already set.
 In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
 
------
-> *Implementation note: Chris Butler found 
-[the Sherlock date parser](http://blog.metamorphium.com/Sherlock/)
-which seems excellent.*
------
-
-| header1 | header2 |
-|---------|---------|
-| test1   | test2   |
+| *Implementation Note* | 
+|-----------------------|
+| Chris Butler found [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) which seems excellent. |
 
 
 <a name="late-penalties"></a>
