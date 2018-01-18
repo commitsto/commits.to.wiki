@@ -305,7 +305,7 @@ In short, the `/by/...` part of the URL is strictly advisory and can be changed 
 | Chris Butler found [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) which seems excellent. |
 
 <table>
-  <th><td>Implementation Note test</td></th>
+  <tr><th>Implementation Note test</th></tr>
   <tr><td>testing</td></tr>
 </table>
 
