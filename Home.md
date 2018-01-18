@@ -300,28 +300,25 @@ It will never override a `tdue` that's already set.
 In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
 
-| Implementation Note |
+| <center>Implementation Note</center> |
 |---------------------|
 | Chris Butler found [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) which seems excellent. |
 
-
-<table style="border-spacing: 5px; border: 1px solid gray;">
+<!--
+<table>
 <tr><th>Implementation Note</th></tr>
 <tr><td>
-Chris Butler found 
-[the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) 
-which seems excellent.
+...
 </td></tr>
 </table>
+-->
 
 <a name="late-penalties"></a>
 ## Late Penalties
 
------
-> *Implementation note:
-> The implementation of this is
-[written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js).*
------
+| <center>Implementation Note</center> |
+|---------------------|
+| The implementation of this is [written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js). |
 
 A big part of commits.to is tracking how reliable you are.
 Namely, what fraction of the promises you logged did you actually fulfill?
