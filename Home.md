@@ -302,10 +302,12 @@ In short, the `/by/...` part of the URL is strictly advisory and can be changed 
 
 | Implementation Note |
 |---------------------|
-| Chris Butler found 
-[the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) 
-which seems excellent. |
+| Chris Butler found [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) which seems excellent. |
 
+<table>
+  <th><td>Implementation Note test</td></th>
+  <tr><td>testing</td></tr>
+</table>
 
 <a name="late-penalties"></a>
 ## Late Penalties
