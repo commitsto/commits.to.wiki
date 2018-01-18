@@ -148,7 +148,7 @@ The following fields comprise a Promise object:
 
 * `urtext`: full [original text](https://www.google.com/search?q=urtext) (URL) the user typed to create the promise
 * `urlx`: primary key, the canonicalized URL, with the ".commits.to" removed
-* `user`: who's making the promise, parsed as the subdomain in the urtext
+* `user`: who's making the promise, parsed as the subdomain in the URL
 * `note`: optional additional notes or context for the promise
 * `tini`: unixtime that the promise was made
 * `tdue`: unixtime that the promise is due, aka the deadline
@@ -279,6 +279,8 @@ Whenever anything about the promise changes it should be automatically mirrored 
 <a name="parsing-dates-and-promise-uniqueness"></a>
 ## Parsing Dates and Promise Uniqueness
 
+<!-- maybe the promise uniqueness part mostly goes without saying now that we've scrapped the slug stuff? -->
+
 First, what should happen if alice says
 `alice.commits.to/send_the_report/by/thu` one week and then says
 `alice.commits.to/send_the_report/by/fri` the next week?
@@ -395,9 +397,9 @@ See "[Late Penalties](#late-penalties)"
 where we define the `credit()` function for how much credit you get for a promise as a function of how late you fulfill it.
 Here we optimistically assume that any promise you're late on you're going to fulfill in the next instant.
 
------
-> *Implementation note: In Javascript you get current unixtime in seconds with `Date.now()/1000` (just `Date.now()` returns it in milliseconds).*
------
+| <center>Implementation Note</center> |
+|---------------------|
+| In Javascript you get current unixtime in seconds with `Date.now()/1000` (just `Date.now()` returns it in milliseconds). |
 
 For a specific promise, displayed prominently at the promise's URL, we compute the optimistic late penalty (fraction of credit lost so far by being late) and max credit (`xfin` minus the late penalty so far) as follows.
 First a handy function to compute the most possible credit (least late penalty) a promise will get, expressed as a fraction in (0,1]:
@@ -482,8 +484,10 @@ href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thi
 Just view the html for that button here to see how that's constructed.
 (Source:
 [StackOverflow answer](https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar).)
-Make the slug be the event text, the urtext be the event details and the promise's deadline be both the start and end date of the calendar event.
-No Calendar API needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
+For the event text, use the part of the URL after "commits.to/" and before "/by/", if present.
+For the the event details: the promise's URL.
+And for both the start and end date of the calendar event: the promise's deadline.
+No Calendar API is needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
 
 
 <br>
@@ -513,8 +517,8 @@ A Beeminder datapoint consists of a date, a value, and a comment.
 Beeminder plots those cumulatively on a graph for you and lets you hard-commit to a certain rate of progress.
 
 In the case of commits.to the date on the Beeminder datapoint is the promise's deadline, `tdue` (even though it's in the future), and the value is the fulfilled fraction, `xfin` (initially zero).
-The comment should just have the promise's urtext since that's a link to all the data about a promise.
-Or something like "Auto-added by commits.to at 12:34pm -- " and then the urtext link.
+The comment should just have the promise's URL since that's a link to all the data about a promise.
+Or something like "Auto-added by commits.to at 12:34pm -- " and then the URL.
 (It's nice to use the timezone the user has set in Beeminder -- available in the User resource in the Beeminder API -- when showing a time of day.)
 
 The Beeminder goal should be a do-more goal to fulfill, say, 8 promises per week.
@@ -586,21 +590,21 @@ Even Later:
 2. Display name, e.g., "Alice" as opposed to username "alice"
 
 
-## For Later: Humanizing Slugs
+## For Later: Humanized Promise Names From URLs
 
 I don't actually like these, just brainstorming:
 
 1. **Magic spaces**:
-   Whichever non-alphanumeric character is most common in the urtext, that's
+   Whichever non-alphanumeric character is most common in the URL, that's
    what's treated as a space
 2. **Less magical version**:
    A non-alphanumeric character must follow "alice.commits.to/" and that
    character is taken as the ersatz space. Eg:
    alice.commits.to/_start_her_promises_with_underscores
 3. **Zero magic**:
-   Never tamper with the slug at all.
+   Never tamper with the description as written in the URL at all.
 
-For the MVP we definitely just want to use the slugs as given.
+For the MVP we definitely just want to use the descriptions in the URL as given.
 At most we can apply a `humanize()` function to them when displaying the promise on the page that could, for example, replace underscores with spaces.
 Or try to be smart and turn "do-the-thing" into "do the thing" but also display the slug "do_things_1-3" as "do things 1-3" and not "do things 1 3".
 It's a can of worms so for the MVP we should pick something very simple and only do it in the display logic.
@@ -637,22 +641,11 @@ In the MVP we can skip the approval UI and worry about abuse like that the first
 <a name="for-later-active-vs-inactive-promises"></a>
 ## For Later: Active vs Inactive Promises
 
-Here's a big can of worms: It might be nice to reuse slugs!
-Like to say bob.commits.to/call_mom/this_week and repeat that later and treat it as a new promise.
-
-Half-baked idea for accomplishing that:
-
 Define a promise to be inactive if its `tfin` and `tdue` dates are both non-null and in the past.
-(So even if a promise is done early it's still active till the due date, and even if it's overdue it's still active till it's done.
-Or "done" -- it could be marked 0% fulfilled.)
-If a URL is requested with slug foo and there exists a promise with slug foo but it's inactive, then ...
-never mind, I don't think this works!
-(But maybe the notion of active vs inactive is useful for how promises are displayed.)
+So even if a promise is done early it's still active till the due date, and even if it's overdue it's still active till it's done.
+(Or "done" -- it could be marked 0% fulfilled.)
 
-New plan is to just treat user/slug pairs as necessarily unique.
-If you want to reuse a slug for a new promise it's up to you to rename (create a new slug for) the old promise first.
-
-Speaking of which, see the next section on changing slugs and urtexts.
+We might want to display active and inactive promises differently.
 
 
 <a name="for-later-changing-urls"></a>
@@ -666,11 +659,12 @@ Or maybe you only made the promise verbally and logged it directly via the addre
 Or maybe alice.commits.to/send_the_report was dispatched and everyone knows it and now you want to promise to send_the_report again.
 The most un-can-of-worms-y way to do that is to rename the old promise to alice.commits.to/send_the_report-old or alice.commits.to/archived/send_the_report or something and then just start over with alice.commits.to/send_the_report like usual.
 
-(That could even be an Official Convention so that any promise page for "foo/by/soon" would look up and display links to any "archived/1/foo/by/soon", "archived/2/foo/by/soon", etc promises at the bottom with a "looking for one of these previous incarnations of this promise?".
-The UI could help too: maybe promises have an archive button which replaces the path part of the URL "foo/by/soon" with "archived/1/foo/by/soon", or "archived/2/foo/by/soon" if there's already a "/1/", etc.)
+(That could even be an Official Convention so that any promise page for "foo/by/soon" would look up and display links to any "archived/1/foo/by/soon", "archived/2/foo/by/soon", etc promises at the bottom, saying "looking for one of these previous incarnations of this promise?".
+The UI could help too: maybe promises have an archive button which replaces the path part of the URL "foo/by/soon" with "archived/1/foo/by/soon", or "archived/2/foo/by/soon" if there's already a "/1/", etc.
+So you hit archive and then any old links to the promise will create a new promise but with a pointer to the archived version.)
 
-But whatever the reason, you sometimes want to change a promise's URL.
-We could just let you do that, showing in real time whether the new URL is taken.
+Whatever the reason, you sometimes want to change a promise's URL.
+We could just let you do that, showing in real time as you edit it whether the new URL is taken.
 If it's not taken then let the user hit submit.
 
 I don't think that's too onerous to implement and will be worth it soon after the MVP.
