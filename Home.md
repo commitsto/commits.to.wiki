@@ -52,6 +52,11 @@ Current database fields:
 
 # The I-Will System: Functional Specification
 
+*UPDATE 2018-01-17: 
+Removed a lot of confusion about slugs and urtexts. 
+Everything is now in terms of a promise's URL.*
+
+
 ## Preamble
 
 Can you hear yourself casually saying to a coworker,
