@@ -64,9 +64,9 @@ And can you see yourself flaking out and failing to follow through on those thin
 
 Here's our solution to that problem!
 (We'll assume your name is Alice and your coworker or friend is Bob.)
-Any time you make any 
-"<a href="http://blog.beeminder.com/will">I will</a>" 
-statement, let's say 
+Any time you make any
+"<a href="http://blog.beeminder.com/will">I will</a>"
+statement, let's say
 "I'll send you my edits tomorrow",
 you type a URL like so:
 
@@ -86,7 +86,7 @@ I've tracked my promises in
 a spreadsheet
 and
 [on Beeminder](https://www.beeminder.com/d/will).
-And I've gotten the public accountability aspect by 
+And I've gotten the public accountability aspect by
 [blogging about this](https://blog.beeminder.com/will/ "Beeminder blog post: The “I Will” System").
 
 The system is ridiculously powerful and satisfying.
@@ -108,21 +108,21 @@ We just store all the promises and show the reliability statistics based on them
 
 Here's a walk-through of what needs to happen for a generic example of Jo promising to do a thing by noon:
 
-1. Jo surfs to `jo.commits.to/do_a_thing/by/noon` 
+1. Jo surfs to `jo.commits.to/do_a_thing/by/noon`
 (see "[Creation on GET](#creation-on-get)")
-2. The system checks if a promise with that URL exists yet 
+2. The system checks if a promise with that URL exists yet
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
-3. If not, create it 
+3. If not, create it
 (see "[Promise Data Structure](#promise-data-structure)")
-4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with some of the promise fields 
+4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with some of the promise fields
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)")
-5. It also shows a big countdown to the deadline and any late penalty if the deadline has passed 
+5. It also shows a big countdown to the deadline and any late penalty if the deadline has passed
 (see "[Late Penalties](#late-penalties)")
-6. In the header or corner of the page should be Jo's overall reliability across all her promises 
+6. In the header or corner of the page should be Jo's overall reliability across all her promises
 (see "[Computing Statistics](#computing-statistics)")
 7. Also on the page: a link to create a calendar entry
 (see "[Calendar Integration](#calendar-integration)")
-8. (We're eager to add 
+8. (We're eager to add
 [Beeminder Integration](#for-later-beeminder-integration)
 but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
@@ -132,7 +132,7 @@ but will wait on that till we have user logins)
 <a name="creation-on-get"></a>
 ## Creation on GET
 
-Creating an object in a database on the server in response to a GET request is pretty unkosher. 
+Creating an object in a database on the server in response to a GET request is pretty unkosher.
 We've decided it's worth it because of how elegantly it reduces the friction for the user.
 If/when that's abused we'll revisit it but initially we're making all tradeoffs in favor of lower friction.
 
@@ -184,7 +184,7 @@ How the variants are stored is an implementation detail.
 
 Here are some other ideas for fields, that we can worry about as the project evolves:
 
-* [Public changelog](#for-later-public-changelog) 
+* [Public changelog](#for-later-public-changelog)
 for justifying things like changes to the due date
 * Whether the promise was created by the actual user (if they were logged in and were the first to click on it) or by another logged-in user or by someone not logged in
 * Information about the client (browser, geoIP, etc) that originally created the promise
@@ -195,7 +195,7 @@ for justifying things like changes to the due date
 
 There are two ways to do this -- basic and advanced.
 
-In both cases the underlying fields are the same 
+In both cases the underlying fields are the same
 (see "[Promise Data Structure](#promise-data-structure)").
 And again, no logins or restrictions at all.
 Anyone hitting a promise's URL can edit anything any time.
@@ -204,11 +204,11 @@ Anyone hitting a promise's URL can edit anything any time.
 See "[For Later: Changing URLs](#for-later-changing-urls)".)
 
 In both basic and advanced mode the user can edit the `tdue` field to pick any date/time as the deadline.
-Initially the due date is determined by parsing the URL 
+Initially the due date is determined by parsing the URL
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 but the user has free rein to change it.
 Yes, it defeats the point if you can keep changing the deadline but for the MVP, honor system!
-We have ideas for later for how to further discourage cheating 
+We have ideas for later for how to further discourage cheating
 (see "[For Later: Public Changelog](#for-later-public-changelog)").
 
 ### Basic
@@ -245,7 +245,7 @@ We won't prohibit it but will show this on the page:
 
 We also won't worry about `tfin` possibly being in the future, although that's also weird.
 
-##### Case 3: `tfin` null, `0 <= xfin < 1` 
+##### Case 3: `tfin` null, `0 <= xfin < 1`
 
 This is just the user treating `xfin` like a progress bar.
 "I haven't marked it done but I'm 75% of the way there!"
@@ -272,15 +272,15 @@ this is treated optimistically as if the promise will be completed in the next i
 <!-- <br>&nbsp;<br> -->
 
 **For later:**
-Whenever anything about the promise changes it should be automatically mirrored in Beeminder 
+Whenever anything about the promise changes it should be automatically mirrored in Beeminder
 (see "[For Later: Beeminder Integration](#for-later-beeminder-integration)").
 
 
 <a name="parsing-dates-and-promise-uniqueness"></a>
 ## Parsing Dates and Promise Uniqueness
 
-First, what should happen if alice says 
-`alice.commits.to/send_the_report/by/thu` one week and then says 
+First, what should happen if alice says
+`alice.commits.to/send_the_report/by/thu` one week and then says
 `alice.commits.to/send_the_report/by/fri` the next week?
 
 Answer: Promises are keyed only on the URL so those are entirely distinct promises.
@@ -300,9 +300,11 @@ It will never override a `tdue` that's already set.
 In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
 
-| *Implementation Note* | 
-|-----------------------|
-| Chris Butler found [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) which seems excellent. |
+| Implementation Note |
+|---------------------|
+| Chris Butler found 
+[the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) 
+which seems excellent. |
 
 
 <a name="late-penalties"></a>
@@ -310,7 +312,7 @@ In short, the `/by/...` part of the URL is strictly advisory and can be changed 
 
 -----
 > *Implementation note:
-> The implementation of this is 
+> The implementation of this is
 [written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js).*
 -----
 
@@ -332,7 +334,7 @@ Here's a plot of that function -- technically the fraction of credit remaining a
 
 For example, `credit(0)` is 1 (no penalty) and `credit(3600)` is 0.999 (most of the credit for being just an hour late).
 
-See "[Computing Statistics](#computing-statistics)" 
+See "[Computing Statistics](#computing-statistics)"
 for how to actually use this in the app or read on for more on why we like this weirdo function.
 
 ### Rationale for the Crazy Late Penalty Function
@@ -348,18 +350,18 @@ Being strictly monotone means that you always see your reliability score visibly
 Approaching but never reaching zero just means you'll always get some epsilon of credit for fulfilling a promise no matter how late you are.
 
 The third constraint is for beehavioral-economic reasons.
-We don't want you to feel like, once you've missed the deadline, that another 
-hour or day or week won't matter. 
-So the second-order discontinuities work like this: 
-If you miss the nominal deadline your credit drops to 99.999% within seconds. 
-The next sudden drop is at the 1-minute mark. 
-After that you can still get 99.9% credit if you're less than an hour 
-late. 
-And if you miss that, you can still get 99% credit if you're less than a 
-day late. 
-At 24 hours the credit drops again to 90%, etc. 
-A minute, an hour, a day, a week, a month, all the way up to the one-year anniversary of the deadline. 
-If you hit that then you still get 10% credit. 
+We don't want you to feel like, once you've missed the deadline, that another
+hour or day or week won't matter.
+So the second-order discontinuities work like this:
+If you miss the nominal deadline your credit drops to 99.999% within seconds.
+The next sudden drop is at the 1-minute mark.
+After that you can still get 99.9% credit if you're less than an hour
+late.
+And if you miss that, you can still get 99% credit if you're less than a
+day late.
+At 24 hours the credit drops again to 90%, etc.
+A minute, an hour, a day, a week, a month, all the way up to the one-year anniversary of the deadline.
+If you hit that then you still get 10% credit.
 After that it drops pretty quickly to 1% and asymptotically approaches 0%, without ever reaching it.
 
 
@@ -376,8 +378,8 @@ We'll care about the following statistics initially:
 
 ### Individual Promises
 
-The relevant fields 
-(see "[Promise Data Structure](#promise-data-structure)") 
+The relevant fields
+(see "[Promise Data Structure](#promise-data-structure)")
 are:
 
 * `xfin` &mdash; a promise's fulfilled fraction, between 0 and 1, default 0
@@ -385,7 +387,7 @@ are:
 * `tdue` &mdash; promise's deadline
 
 And we'll assume we can get the current unixtime in seconds with a `now()` function.
-See "[Late Penalties](#late-penalties)" 
+See "[Late Penalties](#late-penalties)"
 where we define the `credit()` function for how much credit you get for a promise as a function of how late you fulfill it.
 Here we optimistically assume that any promise you're late on you're going to fulfill in the next instant.
 
@@ -414,7 +416,7 @@ maxcred = (xfin === null ? 1 : xfin) * (1 - latepen) // also show as percent
 
 The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `xfin` or `tfin` change.
 
-See "[Marking Promises Fulfilled](#marking-promises-fulfilled)" 
+See "[Marking Promises Fulfilled](#marking-promises-fulfilled)"
 for handling the cases that `xfin` is specified but not `tfin` or vice versa, but the above code is robust to that and just always shows the most optimistic numbers.
 
 (To be clear, if, say, `xfin` is 50% and `tfin` is 2017-10-31 that isn't meant like a progress meter -- "promise is 50% complete as of the 31st" -- though the user could manually treat it that way.
@@ -429,7 +431,7 @@ We call those pending promises, where there's still time to get full credit:
 
 ```javascript
 // A promise p is pending if it's pre-deadline and not marked totally done
-function isPending(p) { 
+function isPending(p) {
   return (p.tdue === null || now() < p.tdue) && p.xfin !== 1
 }
 ```
@@ -442,7 +444,7 @@ let pending = 0
 let numerator = 0
 let denominator = 0
 user.promises.forEach(p => {
-  if (isPending(p)) { pending++ } 
+  if (isPending(p)) { pending++ }
   else {
     numerator += (p.xfin === null ? 1 : p.xfin) * rosycredit(p)
     denominator += 1
@@ -450,11 +452,11 @@ user.promises.forEach(p => {
 })
 ```
 
-That's it! 
-Now you can report that the user has made 
-{`denominator+pending`} promises 
-(of which {`pending`} are still in the future) 
-and has a reliability of 
+That's it!
+Now you can report that the user has made
+{`denominator+pending`} promises
+(of which {`pending`} are still in the future)
+and has a reliability of
 {`denominator === 0 ? 0 : numerator/denominator*100`}%.
 
 The user's overall realtime reliability score should be shown prominently next to the username wherever it appears or huge in the header or something.
@@ -470,7 +472,7 @@ This is important enough and easy enough to be part of even the initial MVP.
 Namely, for each promise, create a link the user can click on to add it to their Google calendar.
 Like this:
 
-<a target="_blank" 
+<a target="_blank"
 href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thing&dates=20171130T235959/20171130T235959&ctz=America/Los_Angeles&details=alice.commits.to/do_the_thing/by/end_of_month"><img border="0" src="https://www.google.com/calendar/images/ext/gc_button1_en.gif"></a>
 
 Just view the html for that button here to see how that's constructed.
@@ -484,7 +486,7 @@ No Calendar API needed that way -- just construct the link and if the user is lo
 
 # Credits
 
-Daniel Reeves wrote a 
+Daniel Reeves wrote a
 [blog post](http://blog.beeminder.com/will "Original blog post written 2 weeks after I started using this system manually")
 about the idea.
 Sergii Kalinchuk got the "promises.to" domain and has it redirecting to commits.to.
@@ -500,8 +502,8 @@ Chris Butler implemented most of the MVP.
 
 We'd like this to be part of the MVP but it means having actual user logins and storing a Beeminder access token, so for the very initial MVP we'll leave this out.
 
-The idea is to 
-[send a datapoint to Beeminder](http://beeminder.com/api) 
+The idea is to
+[send a datapoint to Beeminder](http://beeminder.com/api)
 for each promise you make.
 A Beeminder datapoint consists of a date, a value, and a comment.
 Beeminder plots those cumulatively on a graph for you and lets you hard-commit to a certain rate of progress.
@@ -512,14 +514,14 @@ Or something like "Auto-added by commits.to at 12:34pm -- " and then the urtext 
 (It's nice to use the timezone the user has set in Beeminder -- available in the User resource in the Beeminder API -- when showing a time of day.)
 
 The Beeminder goal should be a do-more goal to fulfill, say, 8 promises per week.
-The way I (dreev) do this currently: 
+The way I (dreev) do this currently:
 I create a datapoint for each promise (via IFTTT from Google Calendar) when I promise it, and then change the datapoint to a 1 when I fulfill it (or something less than 1 if I fulfill it late).
 
 So Beeminder is not enforcing a success rate, just an absolute number of successes.
 
-Pro tip: 
+Pro tip:
 Promise a friend some things from your to-do list that you could do any time.
-That way you're always ready for an I-will 
+That way you're always ready for an I-will
 [beemergency](https://blog.beeminder.com/glossary/#eep).
 
 The commits.to app's interactions with Beeminder (via Beeminder API calls) are as follows:
@@ -585,7 +587,7 @@ Even Later:
 I don't actually like these, just brainstorming:
 
 1. **Magic spaces**:
-   Whichever non-alphanumeric character is most common in the urtext, that's 
+   Whichever non-alphanumeric character is most common in the urtext, that's
    what's treated as a space
 2. **Less magical version**:
    A non-alphanumeric character must follow "alice.commits.to/" and that
@@ -603,14 +605,14 @@ It's a can of worms so for the MVP we should pick something very simple and only
 
 This is totally at odds with the current spec but before we had the URLs-as-UI idea we thought you'd create promises by creating calendar entries and use the calendar API to automatically capture those.
 
-There are various ways to add calendar entries with very low friction already. 
+There are various ways to add calendar entries with very low friction already.
 Then that would need to automatically trigger promises.to to capture each calendar entry.
 (I'm doing that now with IFTTT to send promises to Beeminder.)
 
-And maybe it'd be fine for *every* calendar entry to get automatically added. 
-Some of them wouldn't be promises but that's fine -- you could just mark them as non-promises or delete them and they wouldn't count. 
-If they were promises then you'd need to manually mark them as fulfilled or not. 
-Beeminder (plus the embarrassment of having your reliability percentage drop 
+And maybe it'd be fine for *every* calendar entry to get automatically added.
+Some of them wouldn't be promises but that's fine -- you could just mark them as non-promises or delete them and they wouldn't count.
+If they were promises then you'd need to manually mark them as fulfilled or not.
+Beeminder (plus the embarrassment of having your reliability percentage drop
 when a deadline passes) would suffice to make sure you remember to do that.
 
 Again, this is moot for now while we work on the URL-as-UI version.
@@ -618,11 +620,11 @@ Again, this is moot for now while we work on the URL-as-UI version.
 
 ## For Later: Security and Privacy
 
-Alice's friends can troll her by making up URLs like 
-alice.commits.to/kick_a_puppy 
-but that's not a huge concern. 
+Alice's friends can troll her by making up URLs like
+alice.commits.to/kick_a_puppy
+but that's not a huge concern.
 Alice, when logged in, could have to approve promises to be public.
-So the prankster would see a page that says Alice promises to kick a puppy 
+So the prankster would see a page that says Alice promises to kick a puppy
 but no one else would.
 
 In the MVP we can skip the approval UI and worry about abuse like that the first time it's a problem, which I predict will be after commits.to is a million dollar company.
@@ -636,10 +638,10 @@ Like to say bob.commits.to/call_mom/this_week and repeat that later and treat it
 
 Half-baked idea for accomplishing that:
 
-Define a promise to be inactive if its `tfin` and `tdue` dates are both non-null and in the past. 
+Define a promise to be inactive if its `tfin` and `tdue` dates are both non-null and in the past.
 (So even if a promise is done early it's still active till the due date, and even if it's overdue it's still active till it's done.
 Or "done" -- it could be marked 0% fulfilled.)
-If a URL is requested with slug foo and there exists a promise with slug foo but it's inactive, then ... 
+If a URL is requested with slug foo and there exists a promise with slug foo but it's inactive, then ...
 never mind, I don't think this works!
 (But maybe the notion of active vs inactive is useful for how promises are displayed.)
 
