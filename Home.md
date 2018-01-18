@@ -1,3 +1,55 @@
+<!-- Scratch notes for dreev:
+1. I don't like the magic of title-case-ifying
+2. Should say "0 of 0" or "pending" instead of "100%"
+3. Google Calendar link is partially broken
+4. Delete button should only be on the Edit page
+5. Not currently setting or using xfin, I think
+6. Ugly "- - >" shown when no tdue is set
+7. Should email the user each new promise as it happens
+8. Reliability score should exclude pending promises
+9. Username aliases: d, dan, danny, daniel, dreev, dreeves
+10. Let user maintain arbitrary list of redirects
+11. Always use browser's timezone
+12. Date parser preprocessor, given urtext:
+ - /by/dec5 -> /by/dec_5
+ - /by/(.*)tmw -> /by/$1tomorrow
+ - change dashes and underscores and slashes to spaces
+ - run it through sherlock
+13. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs
+
+Even if we later support multiple domains I'm now thinking that we can still just key on urtext. So the following would all be entirely distinct promises:
+
+* `alice.commits.to/foo/by/tue`
+* `alice.promises.to/foo/by/tue`
+* `alice.commits.to/foo/by/tuesday`
+* `alice.promises.to/foo/by/tuesday`
+
+Of course right now promises.to redirects to commits.to so the domain part is moot. There's only one domain. And I don't think it's worth designing for the multiple domain case. With promises.to redirecting, the app can treat commits.to as the only domain there is.
+
+Even with username aliases I think we just treat the full URL as the unique promise identifier (maybe with the ".commits.to" stripped out) depending on how we might want to handle multiple domains in the future).
+
+Current database fields:
+
+* `id`: alice/foo/by/tmw [user+'/'+path]
+* `urtext`: foo/by/tmw [technically path]
+* `slug`: foo [not used for anything]
+* `note`: blah blah
+* `tini`: timestamp
+* `tdue`: timestamp
+* `tfin`: timestamp
+* `xfin`: real
+* `firm`: bool
+* `void`: bool
+* `clix`: int
+* `bmid`: null
+* `userId`: ID
+* `createdAt`: timestamp
+* `updatedAt`: timestamp
+* `what`: "foo with spaces"
+* `cred`: real (cached)
+
+-->
+
 # The I-Will System: Functional Specification
 
 ## Preamble
@@ -19,19 +71,19 @@ statement, let's say
 you type a URL like so:
 
 ```
-alice.promises.to/send_bob_edits/by/tomorrow_5pm
+alice.commits.to/send_bob_edits/by/tomorrow_5pm
 ```
 
 As in, you literally type that, on the fly, directly to Bob, manually, when you're making the commitment to him.
-When you or Bob click that URL a promise is created in the promises.to app and a calendar entry is added to your calendar and ideally a datapoint is sent to Beeminder.
-The system lets you mark the promise completed and keeps track of your reliability -- the fraction of promises you keep! -- and shows it off to anyone who follows an alice.promises.to link.
+When you or Bob click that URL a promise is created in the commits.to app and a calendar entry is added to your calendar and ideally a datapoint is sent to Beeminder.
+The system lets you mark the promise completed and keeps track of your reliability -- the fraction of promises you keep! -- and shows it off to anyone who follows an alice.commits.to link.
 
-(We have both the "promises.to" and "commits.to" domain names and you can use them interchangeably.)
+(We have both the "commits.to" and "promises.to" domain names with the latter redirecting to the former currently.)
 
 My goal with this project is to have a way to say I'll do something in a way that friends and colleagues can have 99.97% faith in.
-Which is my actual reliability so far, from having done this manually since the summer of 2017.
+Which is my actual reliability as of writing this, from having done this manually since the summer of 2017.
 I've tracked my promises in
-[a spreadsheet](https://docs.google.com/spreadsheets/d/1gvq0KEhj8lT8epIUUT-rx2rPbzbmIRZFP0kLXcvBHDU/edit?usp=sharing)
+a spreadsheet
 and
 [on Beeminder](https://www.beeminder.com/d/will).
 And I've gotten the public accountability aspect by 
@@ -58,9 +110,9 @@ Here's a walk-through of what needs to happen for a generic example of Jo promis
 
 1. Jo surfs to `jo.commits.to/do_a_thing/by/noon` 
 (see "[Creation on GET](#creation-on-get)")
-2. The system checks if promise `do_a_thing` exists for `jo` yet 
+2. The system checks if a promise with that URL exists yet 
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
-3. If not, create promise `do_a_thing` for user `jo` 
+3. If not, create it 
 (see "[Promise Data Structure](#promise-data-structure)")
 4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with some of the promise fields 
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)")
@@ -74,7 +126,7 @@ Here's a walk-through of what needs to happen for a generic example of Jo promis
 [Beeminder Integration](#for-later-beeminder-integration)
 but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
-9. If you go to `jo.commits.to` or `jo.promises.to` with no slug you see Jo's overall reliability score and a list of all her promises, sorted by due date would be nice
+9. If you go to just `jo.commits.to` or `jo.promises.to` you see Jo's overall reliability score and a list of all her promises, sorted by due date would be nice
 
 
 <a name="creation-on-get"></a>
@@ -84,36 +136,36 @@ Creating an object in a database on the server in response to a GET request is p
 We've decided it's worth it because of how elegantly it reduces the friction for the user.
 If/when that's abused we'll revisit it but initially we're making all tradeoffs in favor of lower friction.
 
-Also it's a nice feature how every yourname.promises.to URL you type gets almost automatically logged as a promise.
-We'll address spiders and such -- like the Googlebot trying to fetch yourname.promises.to/robots.txt -- as they're a problem.
+Also it's a nice feature how every yourname.commits.to URL you type gets almost automatically logged as a promise.
+We'll address spiders and such -- like the Googlebot trying to fetch yourname.commits.to/robots.txt -- as they're a problem.
 
 
 <a name="promise-data-structure"></a>
 ## Promise Data Structure
 
-The fundamental object in the promises.to app is of course the promise, aka the commitment.
-The following are the database fields for the Promises table:
+The fundamental object in the commits.to app is of course the promise, aka the commitment.
+The following fields comprise a Promise object:
 
 * `urtext`: full [original text](https://www.google.com/search?q=urtext) (URL) the user typed to create the promise
+* `urlx`: primary key, the canonicalized URL, with the ".commits.to" removed
 * `user`: who's making the promise, parsed as the subdomain in the urtext
-* `slug`: unique identifier for the promise, parsed from the urtext URL
-* (`note`: optional additional notes or context for the promise )
+* `note`: optional additional notes or context for the promise
 * `tini`: unixtime that the promise was made
 * `tdue`: unixtime that the promise is due, aka the deadline
 * `tfin`: unixtime that the promise was (fractionally) fulfilled (even if 0%)
 * `xfin`: fraction fulfilled, default null to indicate still pending
 * (`firm`: true when the due date is confirmed and can't be edited again )
 * (`void`: true if the promise became unfulfillable or moot )
-* (`clix`: number of clicks a promise has gotten )
+* `clix`: number of clicks a promise has gotten
 * (`bmid`: the id of the Beeminder datapoint for this promise )
 
-(The ones in the parentheses we can ignore for the MVP, though `note` and `clix` may be easy enough to go ahead and throw in there.)
+(The ones in the parentheses we can ignore for the MVP.)
 
 For example:
 
-* `urtext` = "bob.promises.to/foo_the_bar/by/noon_tomorrow"
+* `urtext` = "bob.commits.to/Foo_the_bar/by/noon_tomorrow"
+* `urlx` = "bob/Foo_the_bar/by/noon_tomorrow"
 * `user` = "bob"
-* `slug` = "foo_the_bar"
 * `note` = "promised in slack discussion about such-and-such"
 * `tini` = [unixtime of first GET request of the promise's URL]
 * `tdue` = [what "noon tomorrow" parsed to at time tini]
@@ -124,41 +176,35 @@ For example:
 * `clix` = 0
 * `bmid` = 4f9dd9fd86f22478d3000007
 
+For the `urlx` field, as long as there's only one domain (as there is currently, since promises.to just redirects all URLs to the commits.to equivalent) it doesn't matter whether we strip the ".commits.to" out of the URL.
+Whether we'd want to do that in the case of multiple domains depends on whether we'd want to treat, e.g., "bob.commits.to/foo" and "bob.promises.to/foo" as distinct promises.
+If there's never a need to strip the ".commits.to" then `urlx` and `urtext` would be identical and we wouldn't need two separate fields for them.
+In this spec we'll mostly assume that's the case and refer simply to the URL as the unique identifier for a promise.
+How the variants are stored is an implementation detail.
+
 Here are some other ideas for fields, that we can worry about as the project evolves:
 
 * [Public changelog](#for-later-public-changelog) 
 for justifying things like changes to the due date
-* List of all URLs ever used to access this promise
 * Whether the promise was created by the actual user (if they were logged in and were the first to click on it) or by another logged-in user or by someone not logged in
 * Information about the client (browser, geoIP, etc) that originally created the promise
-
-### Importing Historical Data
-
-I (dreev) have been manually tracking my promises for a few months now and would like to import my data to initialize the database, as soon as we have the MVP functional.
-My data now lives in `data/promises.json` in the Glitch app
-where I continue to add to it and edit it.
-This should also serve as good real-world data to test the implementation.
 
 
 <a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
 
 There are two ways to do this -- basic and advanced.
-For the MVP we'll implement whichever one is easier, or both.
-Coder's discretion!
 
 In both cases the underlying fields are the same 
 (see "[Promise Data Structure](#promise-data-structure)").
 And again, no logins or restrictions at all.
 Anyone hitting a promise's URL can edit anything any time.
 
-(Exceptions: The `user` and `slug` fields won't be editable because they form the unique identifier for the promise and we don't want to have to validate uniqueness when submitting the form.
-Also it might be bad for `user` and `slug` to not match what's in the urtext.
-So also `urtext` won't be editable.
-See "[For Later: Changing Slugs and Urtexts](#for-later-changing-slugs-and-urtexts)".)
+(Exceptions: The `user` and URL fields won't be editable because they uniquely identify the promise and we don't want to have to validate uniqueness when submitting the form.
+See "[For Later: Changing URLs](#for-later-changing-urls)".)
 
 In both basic and advanced mode the user can edit the `tdue` field to pick any date/time as the deadline.
-Initially the due date is determined by parsing the urtext 
+Initially the due date is determined by parsing the URL 
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 but the user has free rein to change it.
 Yes, it defeats the point if you can keep changing the deadline but for the MVP, honor system!
@@ -237,23 +283,19 @@ First, what should happen if alice says
 `alice.commits.to/send_the_report/by/thu` one week and then says 
 `alice.commits.to/send_the_report/by/fri` the next week?
 
-Answer: treat them as the same promise.
-I.e., key on just `user`+`'/'`+`slug`.
+Answer: Promises are keyed only on the URL so those are entirely distinct promises.
+Which also means that if she uses exactly the same URL both weeks, the second time it will still resolve to the original promise, even if it's marked completed.
 
 In practice it seems to be easy to make an unlimited number of unique names for promises and if there is a collision it's perfectly clear to the user why and what to do about it.
-Namely, change the slug!
-Later we can consider letting the user change the existing slug if they're ok with any links to the old promise pointing at the new one instead.
-But for the MVP slugs are just always unique (per user).
+Namely, make up a new URL!
+Later we can consider letting the user change the existing URL if they're ok with any links to the old promise pointing at the new one instead.
+But for the MVP, promise URLs are just necessarily unique.
 
-So what does the `/by/` part of the URL mean?
-Very little!
+What about the `/by/` part of the URL?
 If the promise is first being created then we run it through a date parser and initialize the due date to whatever it says.
 If there's no `/by/...` part or we couldn't parse it as a date/time, `tdue` defaults to a week from now.
-And if the promise already exists -- i.e., the user and slug match an existing promise -- then anything in the urtext besides the user and slug is completely ignored.
-We just show the page for the existing promise.
-
-(In the future we'll want to not drop any information on the floor so we'll store all the URLs by which a promise was accessed.
-In the meantime we can find those in the access logs if we need them.)
+If the promise already exists then the `/by/` part doesn't matter.
+It will never override a `tdue` that's already set.
 
 In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
@@ -264,6 +306,11 @@ In short, the `/by/...` part of the URL is strictly advisory and can be changed 
 which seems excellent.*
 -----
 
+| header1 | header2 |
+|---------|---------|
+| test1   | test2   |
+
+
 <a name="late-penalties"></a>
 ## Late Penalties
 
@@ -273,7 +320,7 @@ which seems excellent.*
 [written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js).*
 -----
 
-A big part of promises.to is tracking how reliable you are.
+A big part of commits.to is tracking how reliable you are.
 Namely, what fraction of the promises you logged did you actually fulfill?
 And there's a fun twist: if you fulfill a promise late you get partial credit.
 That way we can always compute a single metric for your reliability at any moment in time.
@@ -430,7 +477,7 @@ Namely, for each promise, create a link the user can click on to add it to their
 Like this:
 
 <a target="_blank" 
-href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thing&dates=20171130T235959/20171130T235959&ctz=America/Los_Angeles&details=alice.promises.to/do_the_thing/by/end_of_month"><img border="0" src="https://www.google.com/calendar/images/ext/gc_button1_en.gif"></a>
+href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thing&dates=20171130T235959/20171130T235959&ctz=America/Los_Angeles&details=alice.commits.to/do_the_thing/by/end_of_month"><img border="0" src="https://www.google.com/calendar/images/ext/gc_button1_en.gif"></a>
 
 Just view the html for that button here to see how that's constructed.
 (Source:
@@ -446,9 +493,9 @@ No Calendar API needed that way -- just construct the link and if the user is lo
 Daniel Reeves wrote a 
 [blog post](http://blog.beeminder.com/will "Original blog post written 2 weeks after I started using this system manually")
 about the idea.
-Sergii Kalinchuk got the "promises.to" domain and is running the server that for now just forwards to Glitch.
+Sergii Kalinchuk got the "promises.to" domain and has it redirecting to commits.to.
 Marcin Borkowski had the idea for URLs-as-UI for creating promises.
-Chris Butler wrote much of the initial code.
+Chris Butler implemented most of the MVP.
 
 <br>
 <br>
@@ -465,9 +512,9 @@ for each promise you make.
 A Beeminder datapoint consists of a date, a value, and a comment.
 Beeminder plots those cumulatively on a graph for you and lets you hard-commit to a certain rate of progress.
 
-In the case of promises.to the date on the Beeminder datapoint is the promise's deadline, `tdue` (even though it's in the future), and the value is the fulfilled fraction, `xfin` (initially zero).
+In the case of commits.to the date on the Beeminder datapoint is the promise's deadline, `tdue` (even though it's in the future), and the value is the fulfilled fraction, `xfin` (initially zero).
 The comment should just have the promise's urtext since that's a link to all the data about a promise.
-Or something like "Auto-added by promises.to at 12:34pm -- " and then the urtext link.
+Or something like "Auto-added by commits.to at 12:34pm -- " and then the urtext link.
 (It's nice to use the timezone the user has set in Beeminder -- available in the User resource in the Beeminder API -- when showing a time of day.)
 
 The Beeminder goal should be a do-more goal to fulfill, say, 8 promises per week.
@@ -481,14 +528,14 @@ Promise a friend some things from your to-do list that you could do any time.
 That way you're always ready for an I-will 
 [beemergency](https://blog.beeminder.com/glossary/#eep).
 
-The promises.to app's interactions with Beeminder (via Beeminder API calls) are as follows:
+The commits.to app's interactions with Beeminder (via Beeminder API calls) are as follows:
 
 1. When a promise is created, create a datapoint
 2. When a promise is marked (partially) fulfilled, update the datapoint's value
 3. When a promise's due date changes, update the datapoint's date
 4. [LATER] When a promise is deleted, delete the datapoint
 5. [LATER] When a promise is voided maybe also delete the datapoint in Beeminder
-5. [LATER] Create the initial Beeminder goal when a user signs up for promises.to
+5. [LATER] Create the initial Beeminder goal when a user signs up for commits.to
 
 
 <a name="for-later-color-coding"></a>
@@ -547,9 +594,9 @@ I don't actually like these, just brainstorming:
    Whichever non-alphanumeric character is most common in the urtext, that's 
    what's treated as a space
 2. **Less magical version**:
-   A non-alphanumeric character must follow "alice.promises.to/" and that
+   A non-alphanumeric character must follow "alice.commits.to/" and that
    character is taken as the ersatz space. Eg:
-   alice.promises.to/_start_her_promises_with_underscores
+   alice.commits.to/_start_her_promises_with_underscores
 3. **Zero magic**:
    Never tamper with the slug at all.
 
@@ -578,13 +625,13 @@ Again, this is moot for now while we work on the URL-as-UI version.
 ## For Later: Security and Privacy
 
 Alice's friends can troll her by making up URLs like 
-alice.promises.to/kick_a_puppy 
+alice.commits.to/kick_a_puppy 
 but that's not a huge concern. 
 Alice, when logged in, could have to approve promises to be public.
 So the prankster would see a page that says Alice promises to kick a puppy 
 but no one else would.
 
-In the MVP we can skip the approval UI and worry about abuse like that the first time it's a problem, which I predict will be after promises.to is a million dollar company.
+In the MVP we can skip the approval UI and worry about abuse like that the first time it's a problem, which I predict will be after commits.to is a million dollar company.
 
 
 <a name="for-later-active-vs-inactive-promises"></a>
@@ -608,28 +655,23 @@ If you want to reuse a slug for a new promise it's up to you to rename (create a
 Speaking of which, see the next section on changing slugs and urtexts.
 
 
-<a name="for-later-changing-slugs-and-urtexts"></a>
-## For Later: Changing Slugs and Urtexts
+<a name="for-later-changing-urls"></a>
+## For Later: Changing URLs
 
-I sometimes dash out a promise URL on my phone but later would prefer a better slug.
+I sometimes dash out a promise URL on my phone but later would prefer a better URL.
 Maybe I'm sure no one is going to click on the original one (I continue to be surprised how infrequently people click on these URLs, especially once the novelty wears off) and would like to just change it and let the original link break.
 You should never just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
 Or maybe you only made the promise verbally and logged it directly via the address bar of your browser.
 
 Or maybe alice.commits.to/send_the_report was dispatched and everyone knows it and now you want to promise to send_the_report again.
-The most un-can-of-worms-y way to do that is to rename the old promise to alice.commits.to/send_the_report-old or alice.commits.to/archived:send_the_report or something and then just start over with alice.commits.to/send_the_report like usual.
+The most un-can-of-worms-y way to do that is to rename the old promise to alice.commits.to/send_the_report-old or alice.commits.to/archived/send_the_report or something and then just start over with alice.commits.to/send_the_report like usual.
 
-(That could even be an Official Convention so that any promise page for "foo" would look up and display links to any "foo-old1", "foo-old2", etc promises at the bottom with a "looking for one of these previous incarnations of this promise?".
-The UI could help too: maybe promises have an archive button which replaces the slug "foo" with "foo-old", or "foo-old2" if there's already a "foo-old", etc.)
+(That could even be an Official Convention so that any promise page for "foo/by/soon" would look up and display links to any "archived/1/foo/by/soon", "archived/2/foo/by/soon", etc promises at the bottom with a "looking for one of these previous incarnations of this promise?".
+The UI could help too: maybe promises have an archive button which replaces the path part of the URL "foo/by/soon" with "archived/1/foo/by/soon", or "archived/2/foo/by/soon" if there's already a "/1/", etc.)
 
-But whatever the reason, you sometimes want to change a promise's slug.
-We could just let you do that.
-Except we shouldn't let the urtext get out of sync with the slug.
-I don't know why exactly but it feels too unhygienic, which is to say I think it will cause problems later.
-For debugging if nothing else.
-Solution: let the user edit the urtext itself and reparse the new slug.
-As the user edits the urtext we show in real time what the new slug would be and if it's taken.
-If it's not taken (or the urtext edit doesn't alter the slug) then let the user hit submit.
+But whatever the reason, you sometimes want to change a promise's URL.
+We could just let you do that, showing in real time whether the new URL is taken.
+If it's not taken then let the user hit submit.
 
 I don't think that's too onerous to implement and will be worth it soon after the MVP.
 At least the renaming, if not the whole archiving/reusing convention.
