@@ -1,21 +1,36 @@
 <!-- Scratch notes for dreev:
 1. I don't like the magic of title-case-ifying
-2. Should say "0 of 0" or "pending" instead of "100%"
-3. Google Calendar link is partially broken
-4. Delete button should only be on the Edit page
-5. Not currently setting or using xfin, I think
-6. Ugly "- - >" shown when no tdue is set
-7. Should email the user each new promise as it happens
-8. Reliability score should exclude pending promises
-9. Username aliases: d, dan, danny, daniel, dreev, dreeves
-10. Let user maintain arbitrary list of redirects
-11. Always use browser's timezone
-12. Date parser preprocessor, given urtext:
+2. Not currently setting or using xfin, I think
+3. Ugly "- - >" shown when no tdue is set
+4. Should email the user each new promise as it happens
+5. Username aliases: d, dan, danny, daniel, dreev, dreeves
+6. Let user maintain arbitrary list of redirects
+7. Redirect: dreev.commits.to/finish_implementing_this_system -> dreev.commits.to/finish_implementing_this_system/by/january
+8. Always use browser's timezone
+9. Date parser preprocessor, given urtext:
  - /by/dec5 -> /by/dec_5
  - /by/(.*)tmw -> /by/$1tomorrow
  - change dashes and underscores and slashes to spaces
  - run it through sherlock
-13. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs
+10. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
+https://www.postgresql.org/docs/9.1/static/pgtrgm.html
+11. Spec: Rejecting Unkosher URLs - notes below
+12. Spec: How To Best Use Commits.to (uttering "I will", etc)
+
+FAQ1: Is it fair that my reliability seems lower only because I commit to harder things? Alt: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
+
+ANS1: The rule I use is that if I utter "I will" or "I'll" or "I'm going to" then I must log a commitment. It doesn't matter how trivial. The only thing the reliability score is meant to measure is "of the times you say you'll do something, what fraction of the time do you do it?". If you make sure to only say you'll do easy things and get a 100%, that's perfectly allowed. If you want to get yourself to do more hard things, you probably want to use Beeminder. Commits.to is just about ensuring that your words match your actions. If you do that purely by adjusting your words, that's still a win. But you may find that commits.to is a powerful commitment device too, once you have a reliability score you're invested in.
+
+Maybe it still feels like apples and oranges if you commit to very different things than someone else. But the important comparison isn't between different people. It's from the perspective of the person you're committing to right now, to compare with your commitments in the past. When Alice tells Bob, "I will do the thing", Bob can see, empirically, how much he can count on Alice for the thing.
+
+FAQ2: Can I create commitments to myself? Maybe even make this my to-do list?
+
+ANS2: We're not the boss of you, but it's a bad idea. It gives you too much flexibility to shape your reliability score beyond its meaning for the people you're making "I will" statements to. When Bob sees a commitment URL from Alice, her reliability should tell him "of all commitments like this that she's made to people, how often does she follow through?" If it's combined with self-commitments, it's not really telling him that. 
+
+It's not just about goosing your numbers with easy commitments. Probably you're more likely to flake out on commitments made only to yourself. So including those underestimates your reliability when committing to others.
+
+For that to work, we don't need to assume anything about the kinds of things Alice commits to, just that she's consistent in 
+
 
 Even if we later support multiple domains I'm now thinking that we can still just key on urtext. So the following would all be entirely distinct promises:
 
@@ -27,6 +42,66 @@ Even if we later support multiple domains I'm now thinking that we can still jus
 Of course right now promises.to redirects to commits.to so the domain part is moot. There's only one domain. And I don't think it's worth designing for the multiple domain case. With promises.to redirecting, the app can treat commits.to as the only domain there is.
 
 Even with username aliases I think we just treat the full URL as the unique promise identifier (maybe with the ".commits.to" stripped out) depending on how we might want to handle multiple domains in the future).
+
+
+TODO: Section: Rejecting Unkosher URLs
+
+Give the user an error if any of the following are true:
+
+A. `slug` doesn't match `/^[\w\-]+$/`  
+B. there's a querystring  
+C. there are any slashes except for the `/by/` part  
+
+Test cases:
+
+1. ✔ `bob.promises.to/do_a_thing/by/fri_5pm` &rarr; GOOD
+2. ✔ `bob.promises.to/do-a-thing/by/tomorrow` &rarr; GOOD
+2. ✖ `bob.promises.to/foo%bar` &rarr; BAD
+3. ✖ `bob.promises.to/foo^bar` &rarr; BAD
+4. ✖ `bob.promises.to/do_item_#2/by/9am` &rarr; BAD
+
+This issue is about making sure, ideally, that whatever URL the user sees in the browser address bar, we're capturing as the urtext. One that was giving me fits on the Node side was "/foo%bar", ie, invalid percent-encodings. Other weird characters like "^" we seem to be handling fine. Handling "#" is going to be a bitch because the browser treats it as valid but it doesn't get passed along to the server. URLs with a "?" are fine already except it breaks the "/edit" link.
+
+I was thinking if we rejected special characters even when we can actually handle them then we could train users to avoid them and not get bitten by the broken cases like "#" and "%".
+
+/implement-commits.to-alfred-workflow/by/tomorrow%0A
+/write-up-rqhr-parminder-k/by/4%20days
+
+Little picture: Why does this error handling code not run when I surf to 
+a bad URL like iwill.glitch.me/foo%bar
+
+Bigger picture: We're making an app that needs to process any URL the user may 
+throw at it. We need the server to get the exact URL the way the user sees it in
+the browser. That's going to be especially tricky for things like '#' characters
+but right now I'm just trying to figure out the case of arbitrary '%' characters
+that may not correspond to proper %-encodings.
+
+I'm thinking like a catchall error-handling route that no matter what weird
+encoding or whatever error is thrown I can still have the code here do something
+with the URL as the user typed it.
+
+For now we're just dropping all this and having the app give the user an error
+if there are any weird characters in the URL.
+
+app.use(function(req, resp, next) {
+  var err = null
+  try {
+    console.log("TRYING", req.path, req.url)
+    decodeURIComponent(req.path)
+  } catch(e) {
+    err = e
+  }
+  if (err) {
+    console.log("CAUGHT ERR:", err, req.url)
+    return resp.redirect('/')
+  }
+  next();
+
+  //console.log("DEBUG USE1:", req.originalUrl)
+  //resp.redirect('/')
+})
+
+
 
 Current database fields:
 
@@ -448,7 +523,7 @@ function isPending(p) {
 ```
 
 And we optimistically assume that any promise you're late on you're going to fulfill in the next instant.
-So we iterate through a user's promises like so:
+So a brute force implementation would iterate through a user's promises like so:
 
 ```javascript
 let pending = 0
@@ -690,7 +765,8 @@ Then you could change URLs without breaking links.
 * alice.willprobab.ly/ (emphasizes the reliability percentage)
 * alice.willresolute.ly (maybe it would grow on me?)
 
-Maybe silly idea: we currently have "promises.to" and "commits.to" which are pretty synonomous but if we had other domains, that could maybe affect the reliability score.
+A possibly silly idea: 
+we currently have "promises.to" and "commits.to" which are pretty synonomous but if we had other domains, that could maybe affect the reliability score.
 Like "promising" is one thing but if it's alice.intends.to (not that we have that domain) then maybe it doesn't fully count against you if you don't actually do it.
 Also if we made this work for people's personal domain names, like dreev.es/will, then we could have arbitrary verbs -- dreev.es/might, etc.
 So maybe `verb` would make sense as one of the promise data structure fields in the future?
