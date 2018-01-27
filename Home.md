@@ -205,16 +205,18 @@ There's a way to solve this --
 [capturing anchor links](https://stackoverflow.com/questions/18796421/capture-anchor-link)
 with client-side javascript and passing it to the server -- but it looks hard.
 2. Percents `%` &mdash; 
-If you use unicode characters or some special characters like `^` then browsers will percent-encode them.
-We could allow that but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding.
+If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
+We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, actually I'm not sure what then.
+But we're making it moot and rejecting anything with a percent in it.
 3. Ats and ampersands `@ &` &mdash; 
 We're begrudgingly allowing these because some existing promises slipped through with them before we thought to reject them.
 4. Colons `:` &mdash; 
-Another one we let slip through but is also maybe handy enough for times of day that we want to support it.
+Another one we let slip through but is also maybe handy enough for times of day that we may want to support it.
 5. Question marks `?` &mdash; 
 We're currently accepting these.
-No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path but rather the query string.
-If a promise URL did contain a question mark, the link to edit the promise would break, do to a limitation of the current implementation.
+No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
+Anything after the first question mark is technically the query string.
+If a promise URL did contain a question mark, the link to edit the promise would break, due to a limitation of our current implementation.
 So for now we're voluntarily avoiding question marks in URLs.
 
 <!--
