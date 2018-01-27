@@ -196,7 +196,8 @@ There are many more characters we could allow but the problem is that there are 
 So the plan is to train users to stick to the basics so they don't end up trying to use one of the characters that will break things.
 Also choice overwhelms people.
 I'm not entirely sure we shouldn't limit URLs to just letters, numbers, and dashes and nothing else.
-Everything else we allow is more thinking the user has to do when typing a URL.
+(E.g., `bob.commits.to/do-the-thing-by-5-30pm`.)
+Everything else we allow is more thinking the user has to do when typing a URL, especially for new users.
 
 In any case, here are the current special cases and exceptions to the list of allowed characters:
 
