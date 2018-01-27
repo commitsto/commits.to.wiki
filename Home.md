@@ -168,11 +168,12 @@ We're addressing spiders and such -- like the Googlebot trying to fetch yourname
 
 ### Allowed URL Format
 
-Ideally we'd accept any valid URLs.
+Originally we planned to turn any valid URL into a promise.
 Whatever the user sees in the browser address bar 
-(except the `http://` or `https://`), 
+(minus the `http://` or `https://`), 
 that's what we want to capture as the urtext.
-but there are some technical limitations.
+But there are some limitations.
+
 First, usernames must be all lowercase, start with a letter, and contain only letters and numbers.
 Maybe we'll allow hyphens if someone really wants one.
 But no dots, i.e., no sub-subdomains.
@@ -182,7 +183,7 @@ That would be ugly.
 For the path -- 
 the part after the domain (technically path plus query string, if any) -- 
 we're more forgiving but are still deeming most special characters illegal.
-We return an error if the URL path contains anything except the following:
+We return an error if the URL path contains anything besides the following:
 
 1. Upper and lower case letters `[a-zA-Z]`
 2. Digits `[0-9]`
@@ -195,8 +196,9 @@ There are many more characters we could allow but the problem is that there are 
 So the plan is to train users to stick to the basics so they don't end up trying to use one of the characters that will break things.
 Also choice overwhelms people.
 I'm not entirely sure we shouldn't limit URLs to just letters, numbers, and dashes and nothing else.
+Everything else we allow is more thinking the user has to do when typing a URL.
 
-In any case, here are those difficult cases and other exceptions:
+In any case, here are the current special cases and exceptions to the list of allowed characters:
 
 1. Hashes `#` &mdash; 
 Normally URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server.
@@ -204,20 +206,22 @@ So we don't have an easy way to reject them.
 There's a way to solve this --
 [capturing anchor links](https://stackoverflow.com/questions/18796421/capture-anchor-link)
 with client-side javascript and passing it to the server -- but it looks hard.
-2. Percents `%` &mdash; 
-If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
-We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, actually I'm not sure what then.
-But we're making it moot and rejecting anything with a percent in it.
-3. Ats and ampersands `@ &` &mdash; 
-We're begrudgingly allowing these because some existing promises slipped through with them before we thought to reject them.
-4. Colons `:` &mdash; 
+Currently if you use a hash in a promise URL, we silently fail: 
+The first occurrence of `#` and everything after it will be dropped from the URL as the server sees it.
+1. Ats and ampersands `@ &` &mdash; 
+We're allowing these so far because some existing promises slipped through with them before we thought to reject them.
+1. Colons `:` &mdash; 
 Another one we let slip through but is also maybe handy enough for times of day that we may want to support it.
-5. Question marks `?` &mdash; 
+1. Question marks `?` &mdash; 
 We're currently accepting these.
 No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
 Anything after the first question mark is technically the query string.
 If a promise URL did contain a question mark, the link to edit the promise would break, due to a limitation of our current implementation.
 So for now we're voluntarily avoiding question marks in URLs.
+1. Percents `%` &mdash; 
+If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
+We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, actually I'm not sure what then.
+But we're making it moot and rejecting anything with a percent in it.
 
 <!--
 Little picture: Why does this error handling code not run when I surf to 
