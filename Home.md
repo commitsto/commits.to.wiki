@@ -168,7 +168,11 @@ We're addressing spiders and such -- like the Googlebot trying to fetch yourname
 
 ### Allowed URL Format
 
-Ideally we'd accept any valid URLs but there are some technical limitations.
+Ideally we'd accept any valid URLs.
+Whatever the user sees in the browser address bar 
+(except the `http://` or `https://`), 
+that's what we want to capture as the urtext.
+but there are some technical limitations.
 First, usernames must be all lowercase, start with a letter, and contain only letters and numbers.
 Maybe we'll allow hyphens if someone really wants one.
 But no dots, i.e., no sub-subdomains.
@@ -189,25 +193,31 @@ We return an error if the URL path contains anything except the following:
 
 There are many more characters we could allow but the problem is that there are also some characters that cause problems and that we don't have a good way to reject.
 So the plan is to train users to stick to the basics so they don't end up trying to use one of the characters that will break things.
+Also choice overwhelms people.
+I'm not entirely sure we shouldn't limit URLs to just letters, numbers, and dashes and nothing else.
 
 Here are those difficult cases and other exceptions:
 
-1. Hashes `#` &mdash; URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server. 
+1. Hashes `#` &mdash; 
+URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server. 
 So we don't have an easy way to reject them.
 [There is a way to solve this though](https://stackoverflow.com/questions/18796421/capture-anchor-link).
-2. Percents `%` &mdash; If you use unicode characters or some special characters like `^` then browsers will percent-encode them.
+2. Percents `%` &mdash; 
+If you use unicode characters or some special characters like `^` then browsers will percent-encode them.
 We could allow that but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding.
+3. Ats and ampersands `@ &` &mdash; 
+We're begrudgingly allowing these because some existing promises slipped through with them before we thought to reject them.
+4. Colons `:` &mdash; 
+Another one we let slip through but is also maybe handy enough for times of day that we want to support it.
+5. Question marks `?` &mdash; 
+We're currently accepting these.
+No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path but rather the query string.
+If a promise URL did contain a question mark, the link to edit the promise would break, do to a limitation of the current implementation.
+So for now we're voluntarily avoiding question marks in URLs.
 
 <!--
-This issue is about making sure, ideally, that whatever URL the user sees in the browser address bar, we're capturing as the urtext. One that was giving me fits on the Node side was "/foo%bar", ie, invalid percent-encodings. Other weird characters like "^" we seem to be handling fine. Handling "#" is going to be a bitch because the browser treats it as valid but it doesn't get passed along to the server. URLs with a "?" are fine already except it breaks the "/edit" link.
-
-I was thinking if we rejected special characters even when we can actually handle them then we could train users to avoid them and not get bitten by the broken cases like "#" and "%".
-
-/implement-commits.to-alfred-workflow/by/tomorrow%0A
-/write-up-rqhr-parminder-k/by/4%20days
-
 Little picture: Why does this error handling code not run when I surf to 
-a bad URL like iwill.glitch.me/foo%bar
+a bad URL like commits.to/foo%bar
 
 Bigger picture: We're making an app that needs to process any URL the user may 
 throw at it. We need the server to get the exact URL the way the user sees it in
