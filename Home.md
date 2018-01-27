@@ -223,6 +223,13 @@ So for now we're voluntarily avoiding question marks in URLs.
 If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
 We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, actually I'm not sure what then.
 But we're making it moot and rejecting anything with a percent in it.
+Whatever other characters we decide to allow, we should reject percents just because of the disparity between what the user typed and what the browser turns it into.
+In other words, if the URL contains a percent then we don't have any way to know if the user typed that or if they typed a special character that got percent-encoded.
+So that's a bad choice for a promise URL.
+
+PS: Apparently browsers don't percent-encode things like 
+`en.wikipedia.org/wiki/Möbius_strip`
+so maybe it would be nice to allow things like that somehow?
 
 <!--
 Little picture: Why does this error handling code not run when I surf to 
