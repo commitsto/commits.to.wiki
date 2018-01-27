@@ -16,6 +16,10 @@
 https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 11. Spec: Rejecting Unkosher URLs - notes below
 12. Spec: How To Best Use Commits.to (uttering "I will", etc)
+13. BUG: delete promise then hit back button
+
+deleted promises that keep reappearing:
+http://sergii.commits.to/work_on_points_2_to_4/by/next_monday
 
 FAQ1: Is it fair that my reliability seems lower only because I commit to harder things? Alt: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
 
@@ -29,10 +33,12 @@ ANS2: We're not the boss of you, but it's a bad idea. It gives you too much flex
 
 It's not just about goosing your numbers with easy commitments. Probably you're more likely to flake out on commitments made only to yourself. So including those underestimates your reliability when committing to others.
 
-For that to work, we don't need to assume anything about the kinds of things Alice commits to, just that she's consistent in 
+For that to work, we don't need to assume anything about the kinds of things Alice commits to, just that she's consistent in ... TODO
 
+# For Later: Keying On The Full Urtext
 
-Even if we later support multiple domains I'm now thinking that we can still just key on urtext. So the following would all be entirely distinct promises:
+Even if we later support multiple domains I'm now thinking that we can still just key on urtext. 
+So the following would all be entirely distinct promises:
 
 * `alice.commits.to/foo/by/tue`
 * `alice.promises.to/foo/by/tue`
@@ -42,65 +48,6 @@ Even if we later support multiple domains I'm now thinking that we can still jus
 Of course right now promises.to redirects to commits.to so the domain part is moot. There's only one domain. And I don't think it's worth designing for the multiple domain case. With promises.to redirecting, the app can treat commits.to as the only domain there is.
 
 Even with username aliases I think we just treat the full URL as the unique promise identifier (maybe with the ".commits.to" stripped out) depending on how we might want to handle multiple domains in the future).
-
-
-TODO: Section: Rejecting Unkosher URLs
-
-Give the user an error if any of the following are true:
-
-A. `slug` doesn't match `/^[\w\-]+$/`  
-B. there's a querystring  
-C. there are any slashes except for the `/by/` part  
-
-Test cases:
-
-1. ✔ `bob.promises.to/do_a_thing/by/fri_5pm` &rarr; GOOD
-2. ✔ `bob.promises.to/do-a-thing/by/tomorrow` &rarr; GOOD
-2. ✖ `bob.promises.to/foo%bar` &rarr; BAD
-3. ✖ `bob.promises.to/foo^bar` &rarr; BAD
-4. ✖ `bob.promises.to/do_item_#2/by/9am` &rarr; BAD
-
-This issue is about making sure, ideally, that whatever URL the user sees in the browser address bar, we're capturing as the urtext. One that was giving me fits on the Node side was "/foo%bar", ie, invalid percent-encodings. Other weird characters like "^" we seem to be handling fine. Handling "#" is going to be a bitch because the browser treats it as valid but it doesn't get passed along to the server. URLs with a "?" are fine already except it breaks the "/edit" link.
-
-I was thinking if we rejected special characters even when we can actually handle them then we could train users to avoid them and not get bitten by the broken cases like "#" and "%".
-
-/implement-commits.to-alfred-workflow/by/tomorrow%0A
-/write-up-rqhr-parminder-k/by/4%20days
-
-Little picture: Why does this error handling code not run when I surf to 
-a bad URL like iwill.glitch.me/foo%bar
-
-Bigger picture: We're making an app that needs to process any URL the user may 
-throw at it. We need the server to get the exact URL the way the user sees it in
-the browser. That's going to be especially tricky for things like '#' characters
-but right now I'm just trying to figure out the case of arbitrary '%' characters
-that may not correspond to proper %-encodings.
-
-I'm thinking like a catchall error-handling route that no matter what weird
-encoding or whatever error is thrown I can still have the code here do something
-with the URL as the user typed it.
-
-For now we're just dropping all this and having the app give the user an error
-if there are any weird characters in the URL.
-
-app.use(function(req, resp, next) {
-  var err = null
-  try {
-    console.log("TRYING", req.path, req.url)
-    decodeURIComponent(req.path)
-  } catch(e) {
-    err = e
-  }
-  if (err) {
-    console.log("CAUGHT ERR:", err, req.url)
-    return resp.redirect('/')
-  }
-  next();
-
-  //console.log("DEBUG USE1:", req.originalUrl)
-  //resp.redirect('/')
-})
-
 
 
 Current database fields:
@@ -217,8 +164,82 @@ We've decided it's worth it because of how elegantly it reduces the friction for
 If/when that's abused we'll revisit it but initially we're making all tradeoffs in favor of lower friction.
 
 Also it's a nice feature how every yourname.commits.to URL you type gets almost automatically logged as a promise.
-We'll address spiders and such -- like the Googlebot trying to fetch yourname.commits.to/robots.txt -- as they're a problem.
+We're addressing spiders and such -- like the Googlebot trying to fetch yourname.commits.to/robots.txt -- as they're a problem by just adding lines to the routes file.
 
+### Allowed URL Format
+
+Ideally we'd accept any valid URLs but there are some technical limitations.
+First, usernames must be all lowercase, start with a letter, and contain only letters and numbers.
+Maybe we'll allow hyphens if someone really wants one.
+But no dots, i.e., no sub-subdomains.
+And no other characters that might technically be allowed in domain names.
+That would be ugly.
+
+For the path -- 
+the part after the domain (technically path plus query string, if any) -- 
+we're more forgiving but are still deeming most special characters illegal.
+We return an error if the URL path contains anything except the following:
+
+1. Upper and lower case letters `[a-zA-Z]`
+2. Digits `[0-9]`
+3. Underscores `_`
+4. Slashes `/`
+5. Dashes `-`
+6. Dots `.`
+
+There are many more characters we could allow but the problem is that there are also some characters that cause problems and that we don't have a good way to reject.
+So the plan is to train users to stick to the basics so they don't end up trying to use one of the characters that will break things.
+
+Here are those difficult cases and other exceptions:
+
+1. Hashes `#` &mdash; URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server. 
+So we don't have an easy way to reject them.
+[There is a way to solve this though](https://stackoverflow.com/questions/18796421/capture-anchor-link).
+2. Percents `%` &mdash; If you use unicode characters or some special characters like `^` then browsers will percent-encode them.
+We could allow that but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding.
+
+<!--
+This issue is about making sure, ideally, that whatever URL the user sees in the browser address bar, we're capturing as the urtext. One that was giving me fits on the Node side was "/foo%bar", ie, invalid percent-encodings. Other weird characters like "^" we seem to be handling fine. Handling "#" is going to be a bitch because the browser treats it as valid but it doesn't get passed along to the server. URLs with a "?" are fine already except it breaks the "/edit" link.
+
+I was thinking if we rejected special characters even when we can actually handle them then we could train users to avoid them and not get bitten by the broken cases like "#" and "%".
+
+/implement-commits.to-alfred-workflow/by/tomorrow%0A
+/write-up-rqhr-parminder-k/by/4%20days
+
+Little picture: Why does this error handling code not run when I surf to 
+a bad URL like iwill.glitch.me/foo%bar
+
+Bigger picture: We're making an app that needs to process any URL the user may 
+throw at it. We need the server to get the exact URL the way the user sees it in
+the browser. That's going to be especially tricky for things like '#' characters
+but right now I'm just trying to figure out the case of arbitrary '%' characters
+that may not correspond to proper %-encodings.
+
+I'm thinking like a catchall error-handling route that no matter what weird
+encoding or whatever error is thrown I can still have the code here do something
+with the URL as the user typed it.
+
+For now we're just dropping all this and having the app give the user an error
+if there are any weird characters in the URL.
+
+app.use(function(req, resp, next) {
+  var err = null
+  try {
+    console.log("TRYING", req.path, req.url)
+    decodeURIComponent(req.path)
+  } catch(e) {
+    err = e
+  }
+  if (err) {
+    console.log("CAUGHT ERR:", err, req.url)
+    return resp.redirect('/')
+  }
+  next();
+
+  //console.log("DEBUG USE1:", req.originalUrl)
+  //resp.redirect('/')
+})
+-->
 
 <a name="promise-data-structure"></a>
 ## Promise Data Structure
