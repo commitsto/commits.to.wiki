@@ -196,12 +196,14 @@ So the plan is to train users to stick to the basics so they don't end up trying
 Also choice overwhelms people.
 I'm not entirely sure we shouldn't limit URLs to just letters, numbers, and dashes and nothing else.
 
-Here are those difficult cases and other exceptions:
+In any case, here are those difficult cases and other exceptions:
 
 1. Hashes `#` &mdash; 
-URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server. 
+Normally URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server.
 So we don't have an easy way to reject them.
-[There is a way to solve this though](https://stackoverflow.com/questions/18796421/capture-anchor-link).
+There's a way to solve this --
+[capturing anchor links](https://stackoverflow.com/questions/18796421/capture-anchor-link)
+with client-side javascript and passing it to the server -- but it looks hard.
 2. Percents `%` &mdash; 
 If you use unicode characters or some special characters like `^` then browsers will percent-encode them.
 We could allow that but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding.
