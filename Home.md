@@ -224,12 +224,16 @@ If you use unicode characters or some special characters like `^` then browsers 
 We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, actually I'm not sure what then.
 But we're making it moot and rejecting anything with a percent in it.
 Whatever other characters we decide to allow, we should reject percents just because of the disparity between what the user typed and what the browser turns it into.
-In other words, if the URL contains a percent then we don't have any way to know if the user typed that or if they typed a special character that got percent-encoded.
+In other words, if the URL contains a percent then we don't know if the user typed that or if they typed a special character that got percent-encoded.
 So that's a bad choice for a promise URL.
 
-PS: Apparently browsers don't percent-encode things like 
-`en.wikipedia.org/wiki/Möbius_strip`
-so maybe it would be nice to allow things like that somehow?
+(For later: 
+The above is not quite true.
+There are some special characters that browsers seem to consistently not percent-encode.
+For example, `en.wikipedia.org/wiki/Möbius_strip`.
+So it could be nice to allow those characters in promise URLs.
+In general, if what the user typed and what the browser displays in the address bar are the same, then that's what we want as the urtext.
+If the browser changes what was typed -- like with `bob.commits.to/foo^bar` -- then we want to reject it.)
 
 <!--
 Little picture: Why does this error handling code not run when I surf to 
