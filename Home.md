@@ -21,6 +21,10 @@ https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 deleted promises that keep reappearing:
 http://sergii.commits.to/work_on_points_2_to_4/by/next_monday
 
+SAVEME:
+I believe this was a real commitment but it's kind of a paradox! I'm hereby considering it fulfilled as soon as I delete it but if it reappears I'm saving this text to copy back in and just marking it done!
+
+
 FAQ1: Is it fair that my reliability seems lower only because I commit to harder things? Alt: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
 
 ANS1: The rule I use is that if I utter "I will" or "I'll" or "I'm going to" then I must log a commitment. It doesn't matter how trivial. The only thing the reliability score is meant to measure is "of the times you say you'll do something, what fraction of the time do you do it?". If you make sure to only say you'll do easy things and get a 100%, that's perfectly allowed. If you want to get yourself to do more hard things, you probably want to use Beeminder. Commits.to is just about ensuring that your words match your actions. If you do that purely by adjusting your words, that's still a win. But you may find that commits.to is a powerful commitment device too, once you have a reliability score you're invested in.
@@ -168,6 +172,15 @@ We're addressing spiders and such -- like the Googlebot trying to fetch yourname
 
 ### Allowed URL Format
 
+This section is in flux right now and we're pretty much letting the implementation lead the way and the spec is playing catch-up.
+
+Two newest thoughts: 
+
+1. Disallowing dots in promises would be handy because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for have dots.
+2. Slashes sometimes seem to cause problems because people, and maybe bots, when they see something like bob.commits.to/foo/by/soon will sometimes try hitting bob.commits.to/foo/by and bob.commits.to/foo -- I've seen that happen a few times anyway, when giving out commits.to links publicly.
+
+
+
 Originally we planned to turn any valid URL into a promise.
 Whatever the user sees in the browser address bar 
 (minus the `http://` or `https://`), 
@@ -208,7 +221,7 @@ There's a way to solve this --
 [capturing anchor links](https://stackoverflow.com/questions/18796421/capture-anchor-link)
 with client-side javascript and passing it to the server -- but it looks hard.
 Currently if you use a hash in a promise URL, we silently fail: 
-The first occurrence of `#` and everything after it will be dropped from the URL as the server sees it.
+The first occurrence of `#` and everything after it will be dropped from the URL the server sees.
 1. Ats and ampersands `@ &` &mdash; 
 We're allowing these so far because some existing promises slipped through with them before we thought to reject them.
 1. Colons `:` &mdash; 

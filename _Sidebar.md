@@ -1,1 +1,2 @@
-UPDATE: The app is now hosted on Heroku at the domain commits.to. Previously we were both hosting it and editing it on Glitch, where you could [view the code](glitch.com/edit/#!/iwill) or even [live-edit it with us](https://glitch.com/edit/#!/join/1b2ea3e9-3c9e-46bb-ba62-54625a89d98f).
+UPDATE: The app is now hosted on Heroku at the domain commits.to.
+Previously we were both hosting it and editing it on Glitch.
