@@ -21,8 +21,7 @@ https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 deleted promises that keep reappearing:
 http://sergii.commits.to/work_on_points_2_to_4/by/next_monday
 
-SAVEME:
-I believe this was a real commitment but it's kind of a paradox! I'm hereby considering it fulfilled as soon as I delete it but if it reappears I'm saving this text to copy back in and just marking it done!
+I finally sent the yearly beemail yesterday! It was multiple days late and my dreev.commits.to reliability took a hit but I'm still at 99.8%. I continue to adore commits.to! I realized yesterday that the late penalty function brilliantly (if I do say so myself) harnesses the Schelling fences idea: The original deadline is the most focal but if you miss it and your reliability only gradually decays then you're on a one-more-hour/day/week-won't-matter slippery slope. The solution is to give the late penalty a discontinuous [first] derivative. (Point is, the penalty function is continuous but there are kinks in it.) It's still the case that you always lose reliability points second-by-second but you have sudden drops in reliability for missing each focal amount of lateness. Being within 60 seconds of the deadline is noticeably better than being 61 seconds late. And similarly for the 1 hour, 1 day, 1 week, 1 month, and 1 year lateness thresholds.
 
 
 FAQ1: Is it fair that my reliability seems lower only because I commit to harder things? Alt: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
@@ -168,24 +167,22 @@ We've decided it's worth it because of how elegantly it reduces the friction for
 If/when that's abused we'll revisit it but initially we're making all tradeoffs in favor of lower friction.
 
 Also it's a nice feature how every yourname.commits.to URL you type gets almost automatically logged as a promise.
-We're addressing spiders and such -- like the Googlebot trying to fetch yourname.commits.to/robots.txt -- as they're a problem by just adding lines to the routes file.
 
 ### Allowed URL Format
 
-This section is in flux right now and we're pretty much letting the implementation lead the way and the spec is playing catch-up.
-
-Two newest thoughts: 
-
-1. Disallowing dots in promises would be handy because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for have dots.
-2. Slashes sometimes seem to cause problems because people, and maybe bots, when they see something like bob.commits.to/foo/by/soon will sometimes try hitting bob.commits.to/foo/by and bob.commits.to/foo -- I've seen that happen a few times anyway, when giving out commits.to links publicly.
-
-
-
+From seeing non-nerd confusion with this so far, we're viewing every possible simplification to the URL rules to be net positive.
 Originally we planned to turn any valid URL into a promise.
 Whatever the user sees in the browser address bar 
 (minus the `http://` or `https://`), 
-that's what we want to capture as the urtext.
-But there are some limitations.
+that's what we'd capture as the urtext.
+That would be simple in one sense.
+But it turns out to be hard to match what browsers do 
+(if they're even consistent with each other or themselves over time) 
+and chat clients aren't consistent in how they linkify typed URLs. 
+Here be dragons, cans of worms, rabbitholes, and minefields.
+
+So the other way to be as simple as possible is to have the shortest possible list of allowed characters.
+That's what we're aiming for.
 
 First, usernames must be all lowercase, start with a letter, and contain only letters and numbers.
 Maybe we'll allow hyphens if someone really wants one.
@@ -196,52 +193,71 @@ That would be ugly.
 For the path -- 
 the part after the domain (technically path plus query string, if any) -- 
 we're more forgiving but are still deeming most special characters illegal.
-We return an error if the URL path contains anything besides the following:
-
-1. Upper and lower case letters `[a-zA-Z]`
-2. Digits `[0-9]`
-3. Underscores `_`
-4. Slashes `/`
-5. Dashes `-`
-6. Dots `.`
-
-There are many more characters we could allow but the problem is that there are also some characters that cause problems and that we don't have a good way to reject.
+The problem with being permissive about what characters we allow is that there are some characters that cause problems and that we don't have a good way to reject.
 So the plan is to train users to stick to the basics so they don't end up trying to use one of the characters that will break things.
 Also choice overwhelms people.
 I'm not entirely sure we shouldn't limit URLs to just letters, numbers, and dashes and nothing else.
 (E.g., `bob.commits.to/do-the-thing-by-5-30pm`.)
 Everything else we allow is more thinking the user has to do when typing a URL, especially for new users.
 
-In any case, here are the current special cases and exceptions to the list of allowed characters:
+In any case, here's the full list of possible characters for the part of the URL after the domain name, whether we currently allow them, and what the considerations are:
 
-1. Hashes `#` &mdash; 
+1. Lower case ASCII letters (a-z) are obviously always allowed.
+
+2. Upper case ASCII letters (A-Z) are allowed, and case is preserved so you can create alice.commits.to/aBc but all variants like alice.commits.to/abc and alice.commits.to/ABC will redirect to the original alice.commits.to/aBc.
+
+3. Digits (0-9) are always allowed. 
+And unlike for usernames, there's no restriction that the path start with a letter.
+It's even allowed to use nothing but numbers (please don't actually do that).
+
+4. Underscores (`_`) are allowed.
+
+5. Dashes (`-`) are allowed.
+
+6. Slashes (`/`) are currently allowed but we're debating this.
+There are currently hundreds of existing promises with slashes.
+Slashes seem to cause problems because people, and maybe bots, when they see something like bob.commits.to/foo/by/soon will sometimes try hitting bob.commits.to/foo/by and bob.commits.to/foo.
+I've seen that happen a few times when giving out commits.to links publicly.
+
+7. Colons (`:`) are currently allowed but we're debating this.
+There are currently a handful of existing promises with colons.
+They're useful for specifying times of day.
+
+8. Hashes (`#`) *ought* to be disallowed but this is technically hard!
 Normally URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server.
 So we don't have an easy way to reject them.
-There's a way to solve this --
-[capturing anchor links](https://stackoverflow.com/questions/18796421/capture-anchor-link)
-with client-side javascript and passing it to the server -- but it looks hard.
+There's a way to solve this &mdash;
+[capturing anchor links](https://stackoverflow.com/questions/18796421/capture-anchor-link) &mdash;
+with client-side javascript and passing it to the server which will be nice to implement later.
 Currently if you use a hash in a promise URL, we silently fail: 
 The first occurrence of `#` and everything after it will be dropped from the URL the server sees.
-1. Ats and ampersands `@ &` &mdash; 
-We're allowing these so far because some existing promises slipped through with them before we thought to reject them.
-1. Colons `:` &mdash; 
-Another one we let slip through but is also maybe handy enough for times of day that we may want to support it.
-1. Question marks `?` &mdash; 
-We're currently accepting these.
+
+9. Question marks (`?`) are currently reluctantly allowed.
 No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
 Anything after the first question mark is technically the query string.
 If a promise URL did contain a question mark, the link to edit the promise would break, due to a limitation of our current implementation.
 So for now we're voluntarily avoiding question marks in URLs.
-1. Percents `%` &mdash; 
+(Another important problem with question marks: since our route matching doesn't see anything after the first question mark, all other characters that would normally be rejected will sneak through if they come anywhere after a question mark.)
+
+10. Ats (`@`) are currently allowed because there's one existing promise that uses one but it would be nice to reject these.
+
+11. Dots (`.`) are not allowed.
+It's handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
+
+12. Percents `%` are not allowed.
 If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
-We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, actually I'm not sure what then.
+We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, well, the server freaks out and we need careful error-handling code to recover.
 But we're making it moot and rejecting anything with a percent in it.
 Whatever other characters we decide to allow, we should reject percents just because of the disparity between what the user typed and what the browser turns it into.
 In other words, if the URL contains a percent then we don't know if the user typed that or if they typed a special character that got percent-encoded.
 So that's a bad choice for a promise URL.
 
+11. Nothing else is allowed. 
+Ampersands, exclamation marks, dollar signs, parentheses, etc etc, are all rejected.
+If you try to hit a URL with any of these characters you get a 404 page that also explains these rules.
+
 (For later: 
-The above is not quite true.
+The above about percent-encoding is not quite true.
 There are some special characters that browsers seem to consistently not percent-encode.
 For example, `en.wikipedia.org/wiki/Möbius_strip`.
 So it could be nice to allow those characters in promise URLs.
@@ -652,7 +668,8 @@ Chris Butler implemented most of the MVP.
 <a name="for-later-beeminder-integration"></a>
 ## For Later: Beeminder Integration
 
-We'd like this to be part of the MVP but it means having actual user logins and storing a Beeminder access token, so for the very initial MVP we'll leave this out.
+This is the first thing we'd like to add after the MVP spec'd above!
+I think it would even make sense to say that the only way to log in to commits.to is via oauth with your Beeminder account.
 
 The idea is to
 [send a datapoint to Beeminder](http://beeminder.com/api)
