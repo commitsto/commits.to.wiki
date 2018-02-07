@@ -106,7 +106,7 @@ alice.commits.to/send_bob_edits/by/tomorrow_5pm
 
 As in, you literally type that, on the fly, directly to Bob, manually, when you're making the commitment to him.
 When you or Bob click that URL a promise is created in the commits.to app and a calendar entry is added to your calendar and ideally a datapoint is sent to Beeminder.
-The system lets you mark the promise completed and keeps track of your reliability -- the fraction of promises you keep! -- and shows it off to anyone who follows an alice.commits.to link.
+The system lets you mark the promise completed and keeps track of your reliability &mdash; the fraction of promises you keep! &mdash; and shows it off to anyone who follows an alice.commits.to link.
 
 (We have both the "commits.to" and "promises.to" domain names with the latter redirecting to the former currently.)
 
@@ -190,8 +190,8 @@ But no dots, i.e., no sub-subdomains.
 And no other characters that might technically be allowed in domain names.
 That would be ugly.
 
-For the path -- 
-the part after the domain (technically path plus query string, if any) -- 
+For the path &mdash;
+the part after the domain (technically path plus query string, if any) &mdash; 
 we're more forgiving but are still deeming most special characters illegal.
 The problem with being permissive about what characters we allow is that there are some characters that cause problems and that we don't have a good way to reject.
 So the plan is to train users to stick to the basics so they don't end up trying to use one of the characters that will break things.
@@ -244,7 +244,7 @@ So for now we're voluntarily avoiding question marks in URLs.
 11. Dots (`.`) are not allowed.
 It's handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
 
-12. Percents `%` are not allowed.
+12. Percents (`%`) are not allowed.
 If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
 We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, well, the server freaks out and we need careful error-handling code to recover.
 But we're making it moot and rejecting anything with a percent in it.
@@ -256,13 +256,31 @@ So that's a bad choice for a promise URL.
 Ampersands, exclamation marks, dollar signs, parentheses, etc etc, are all rejected.
 If you try to hit a URL with any of these characters you get a 404 page that also explains these rules.
 
-(For later: 
-The above about percent-encoding is not quite true.
-There are some special characters that browsers seem to consistently not percent-encode.
-For example, `en.wikipedia.org/wiki/Möbius_strip`.
-So it could be nice to allow those characters in promise URLs.
-In general, if what the user typed and what the browser displays in the address bar are the same, then that's what we want as the urtext.
-If the browser changes what was typed -- like with `bob.commits.to/foo^bar` -- then we want to reject it.)
+| <center>Technical Quibble</center> |
+|--------------------------------------|
+| The above about percent-encoding is not quite true. There are some special characters that browsers seem to consistently not percent-encode. For example, `en.wikipedia.org/wiki/Möbius_strip`. So in theory it could be nice to allow those characters in promise URLs. As long as what the user typed and what the browser displays in the address bar are the same, then that's what we'd want as the urtext. If the browser changes what was typed &mdash; like with `bob.commits.to/foo^bar` &mdash; then we'd want to reject it. But this is a can of worms so we're going to disallow all non-ascii characters. Which we do by just rejecting percent symbols because all non-ascii characters get percent-encoded before being requested from the server.|
+
+
+### Solution Spitballing for Problems with Slashes
+
+1. Throw existing promises with slashes under the bus and just reject slashes.
+2. Legacy redirects for all existing promises with slashes.
+3. Only match up to the first slash. 
+We could still parse the stuff after that for setting the default due date upon promise creation.
+4. More radical: 
+Any new URL that is a prefix of an existing URL redirects to the existing URL.
+So if there were an existing URL 
+alice.commits.to/find_category_for_TPS_report 
+and then you tried to create 
+alice.commits.to/find_cat 
+then it wouldn't work. 
+You'd just get the original "find_category..." promise.
+This sounds stupid, and might be, but WordPress does this and it's rare to even notice it and is sometimes handy.
+It's also a bit like how GitHub handles long commit hashes.
+And StackOverflow's URLs work *kind of* like that.
+In any case, I wouldn't like this idea except that it solves the slashes problem.
+Or maybe it will grow on me...
+
 
 <!--
 Little picture: Why does this error handling code not run when I surf to 
@@ -353,7 +371,7 @@ for justifying things like changes to the due date
 <a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
 
-There are two ways to do this -- basic and advanced.
+There are two ways to do this &mdash; basic and advanced.
 
 In both cases the underlying fields are the same
 (see "[Promise Data Structure](#promise-data-structure)").
@@ -463,7 +481,7 @@ In short, the `/by/...` part of the URL is strictly advisory and can be changed 
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
 
 | <center>Implementation Note</center> |
-|---------------------|
+|--------------------------------------|
 | Chris Butler found [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) which seems excellent. |
 
 <!--
@@ -479,7 +497,7 @@ In short, the `/by/...` part of the URL is strictly advisory and can be changed 
 ## Late Penalties
 
 | <center>Implementation Note</center> |
-|---------------------|
+|--------------------------------------|
 | The implementation of this is [written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js). |
 
 A big part of commits.to is tracking how reliable you are.
@@ -489,7 +507,7 @@ That way we can always compute a single metric for your reliability at any momen
 
 The function we're using for late penalties is below.
 The idea is to have your reliability decrease strictly monotonically the moment the deadline hits, with sudden drops when you're a minute, an hour, a day, etc, late.
-Here's a plot of that function -- technically the fraction of credit remaining as a function of lateness -- first zoomed in to the first 60some seconds, and then zoomed out further and further:
+Here's a plot of that function &mdash; technically the fraction of credit remaining as a function of lateness &mdash; first zoomed in to the first 60some seconds, and then zoomed out further and further:
 
 <a href="https://cdn.glitch.com/ff974d2d-e212-470e-8587-f065205350d0%2Flate-penalty.png"
    title="Click for bigger version">
@@ -585,7 +603,7 @@ The late penalty and max credit will change in real time for a pending promise t
 See "[Marking Promises Fulfilled](#marking-promises-fulfilled)"
 for handling the cases that `xfin` is specified but not `tfin` or vice versa, but the above code is robust to that and just always shows the most optimistic numbers.
 
-(To be clear, if, say, `xfin` is 50% and `tfin` is 2017-10-31 that isn't meant like a progress meter -- "promise is 50% complete as of the 31st" -- though the user could manually treat it that way.
+(To be clear, if, say, `xfin` is 50% and `tfin` is 2017-10-31 that isn't meant like a progress meter &mdash; "promise is 50% complete as of the 31st" &mdash; though the user could manually treat it that way.
 The idea is to treat the promise as being as done as it's going to get on Oct 31 and the credit you're getting is 50% of what you'd normally get.
 No optimism about an `xfin` of 50%, only an `xfin` that's null.
 So you multiply that 50% by whatever the credit function says based on how much after the due date Oct 31 is and that's your max credit.)
@@ -647,7 +665,7 @@ Just view the html for that button here to see how that's constructed.
 For the event text, use the part of the URL after "commits.to/" and before "/by/", if present.
 For the the event details: the promise's URL.
 And for both the start and end date of the calendar event: the promise's deadline.
-No Calendar API is needed that way -- just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
+No Calendar API is needed that way &mdash; just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
 
 
 <br>
@@ -680,7 +698,7 @@ Beeminder plots those cumulatively on a graph for you and lets you hard-commit t
 In the case of commits.to the date on the Beeminder datapoint is the promise's deadline, `tdue` (even though it's in the future), and the value is the fulfilled fraction, `xfin` (initially zero).
 The comment should just have the promise's URL since that's a link to all the data about a promise.
 Or something like "Auto-added by commits.to at 12:34pm -- " and then the URL.
-(It's nice to use the timezone the user has set in Beeminder -- available in the User resource in the Beeminder API -- when showing a time of day.)
+(It's nice to use the timezone the user has set in Beeminder &mdash; available in the User resource in the Beeminder API &mdash; when showing a time of day.)
 
 The Beeminder goal should be a do-more goal to fulfill, say, 8 promises per week.
 The way I (dreev) do this currently:
@@ -779,7 +797,7 @@ Then that would need to automatically trigger promises.to to capture each calend
 (I'm doing that now with IFTTT to send promises to Beeminder.)
 
 And maybe it'd be fine for *every* calendar entry to get automatically added.
-Some of them wouldn't be promises but that's fine -- you could just mark them as non-promises or delete them and they wouldn't count.
+Some of them wouldn't be promises but that's fine &mdash; you could just mark them as non-promises or delete them and they wouldn't count.
 If they were promises then you'd need to manually mark them as fulfilled or not.
 Beeminder (plus the embarrassment of having your reliability percentage drop
 when a deadline passes) would suffice to make sure you remember to do that.
@@ -804,7 +822,7 @@ In the MVP we can skip the approval UI and worry about abuse like that the first
 
 Define a promise to be inactive if its `tfin` and `tdue` dates are both non-null and in the past.
 So even if a promise is done early it's still active till the due date, and even if it's overdue it's still active till it's done.
-(Or "done" -- it could be marked 0% fulfilled.)
+(Or "done" &mdash; it could be marked 0% fulfilled.)
 
 We might want to display active and inactive promises differently.
 
@@ -849,7 +867,7 @@ Then you could change URLs without breaking links.
 A possibly silly idea: 
 we currently have "promises.to" and "commits.to" which are pretty synonomous but if we had other domains, that could maybe affect the reliability score.
 Like "promising" is one thing but if it's alice.intends.to (not that we have that domain) then maybe it doesn't fully count against you if you don't actually do it.
-Also if we made this work for people's personal domain names, like dreev.es/will, then we could have arbitrary verbs -- dreev.es/might, etc.
+Also if we made this work for people's personal domain names, like dreev.es/will, then we could have arbitrary verbs &mdash; dreev.es/might, etc.
 So maybe `verb` would make sense as one of the promise data structure fields in the future?
 (This is also too half-baked to do anything with.)
 
