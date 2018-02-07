@@ -200,6 +200,10 @@ I'm not entirely sure we shouldn't limit URLs to just letters, numbers, and dash
 (E.g., `bob.commits.to/do-the-thing-by-5-30pm`.)
 Everything else we allow is more thinking the user has to do when typing a URL, especially for new users.
 
+(From user testing we've witnessed that a list of allowed characters that feels natural to nerds can feel arbitrary and bewildering to non-technical users. 
+Even people who are fine with the interface of typing URLs to create promises. 
+Typing the URL just feels more stressful when they can't predict if they're doing it right.)
+
 In any case, here's the full list of possible characters for the part of the URL after the domain name, whether we currently allow them, and what the considerations are:
 
 1. Lower case ASCII letters (a-z) are obviously always allowed.
@@ -259,13 +263,15 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 | <center>Technical Quibble</center> |
 |--------------------------------------|
 | The above about percent-encoding is not quite true. There are some special characters that browsers seem to consistently not percent-encode. For example, `en.wikipedia.org/wiki/Möbius_strip`. So in theory it could be nice to allow those characters in promise URLs. As long as what the user typed and what the browser displays in the address bar are the same, then that's what we'd want as the urtext. If the browser changes what was typed &mdash; like with `bob.commits.to/foo^bar` &mdash; then we'd want to reject it. But this is a can of worms so we're going to disallow all non-ascii characters. Which we do by just rejecting percent symbols because all non-ascii characters get percent-encoded before being requested from the server.|
+| And a quibble with that quibble: If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character &mdash; like alice.commits.to/test%41 &mdash; then browsers will helpfully undo the pointless percent-encoding. Like how 41 is the code for "A" so the previous URL will get turned into alice.commits.to/testA and a promise will get created! There's really no solution to that other than to train users not to use special characters. |
 
 
 ### Solution Spitballing for Problems with Slashes
 
 1. Throw existing promises with slashes under the bus and just reject slashes.
-2. Legacy redirects for all existing promises with slashes.
-3. Only match up to the first slash. 
+2. Legacy redirects for all existing promises with slashes, and then reject slashes.
+3. Only match up to the first slash.
+Like 
 We could still parse the stuff after that for setting the default due date upon promise creation.
 4. More radical: 
 Any new URL that is a prefix of an existing URL redirects to the existing URL.
