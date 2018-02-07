@@ -280,6 +280,7 @@ It's also a bit like how GitHub handles long commit hashes.
 And StackOverflow's URLs work *kind of* like that.
 In any case, I wouldn't like this idea except that it solves the slashes problem.
 Or maybe it will grow on me...
+5. Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need solutions for rogue promises anyway.
 
 
 <!--
