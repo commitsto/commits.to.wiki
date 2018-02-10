@@ -18,10 +18,20 @@ https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 12. Spec: How To Best Use Commits.to (uttering "I will", etc)
 13. BUG: delete promise then hit back button
 
+It was really bugging me that my future-tense statements could sometimes be falsehoods. 
+Like "I'll let you know how it goes" and then I forget to. 
+So I started building this elaborate system so that instead of making a potentially false statement about what I'll do I can instead, impeccably truthfully and more informatively, always give an exact probability that I'll do the thing. 
+My current reliability for doing what I say is 99.8%.
+
 deleted promises that keep reappearing:
 http://sergii.commits.to/work_on_points_2_to_4/by/next_monday
 
 I finally sent the yearly beemail yesterday! It was multiple days late and my dreev.commits.to reliability took a hit but I'm still at 99.8%. I continue to adore commits.to! I realized yesterday that the late penalty function brilliantly (if I do say so myself) harnesses the Schelling fences idea: The original deadline is the most focal but if you miss it and your reliability only gradually decays then you're on a one-more-hour/day/week-won't-matter slippery slope. The solution is to give the late penalty a discontinuous [first] derivative. (Point is, the penalty function is continuous but there are kinks in it.) It's still the case that you always lose reliability points second-by-second but you have sudden drops in reliability for missing each focal amount of lateness. Being within 60 seconds of the deadline is noticeably better than being 61 seconds late. And similarly for the 1 hour, 1 day, 1 week, 1 month, and 1 year lateness thresholds.
+
+
+debating with philip:
+i’m also horribly personally offended by your abuse of the whole “i will” system! (not really, it’s generally an awesome sign when one builds something that people use in ways you didn’t anticipate :)) i mean, there’s supposed to be a strict one-to-one correspondence between literal utterances of “i will” and logging of a commitment. that’s what makes the reliability score reflect something meaningful in the real world. it’s the fraction of times that you follow through when you say you’ll do something. when it’s just part of your own to-do system then it’s hard to say what that reliability number actually means. in fact, in your system, what is commits.to giving you that, say, beeminder+todoist wouldn’t?
+
 
 
 FAQ1: Is it fair that my reliability seems lower only because I commit to harder things? Alt: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
@@ -696,14 +706,32 @@ Chris Butler implemented most of the MVP.
 This is the first thing we'd like to add after the MVP spec'd above!
 I think it would even make sense to say that the only way to log in to commits.to is via oauth with your Beeminder account.
 
-The idea is to
+The idea for the integration is to
 [send a datapoint to Beeminder](http://beeminder.com/api)
 for each promise you make.
 A Beeminder datapoint consists of a date, a value, and a comment.
 Beeminder plots those cumulatively on a graph for you and lets you hard-commit to a certain rate of progress.
 
-In the case of commits.to the date on the Beeminder datapoint is the promise's deadline, `tdue` (even though it's in the future), and the value is the fulfilled fraction, `xfin` (initially zero).
-The comment should just have the promise's URL since that's a link to all the data about a promise.
+There are two ways we could do the integration.
+We'll first implement a simple way and then consider a more advanced way.
+
+### Simple Beeminder Integration
+
+1. Create a standard Do More goal for the user on Beeminder or ask the user for the goalname of an existing goal.
+The rate that the user is (meta) committing to should be 3 promises per week.
+2. Simply send a +1 to that Beeminder goal every time a new promise is created.
+3. The datapoint's comment should just have the promise's URL since that's a link to all the data about a promise.
+
+
+### Advanced Beeminder Integration
+
+The simple version of the integration just has the user committing to making some number of commits.to URLs per week, regardless of how many are fulfilled.
+
+The advanced version has the beemind their total number of successes, where fractional successes count fractionally.
+
+Specifically, the date on the Beeminder datapoint is the promise's completion date, if non-null, otherwise the deadline, `tdue` (even though it's in the future). 
+And the value of the Beeminder datapoint is the fulfilled fraction, `xfin` (initially zero).
+As in the simple version, the datapoint's comment should just contain the promise's URL.
 Or something like "Auto-added by commits.to at 12:34pm -- " and then the URL.
 (It's nice to use the timezone the user has set in Beeminder &mdash; available in the User resource in the Beeminder API &mdash; when showing a time of day.)
 
@@ -717,6 +745,7 @@ Pro tip:
 Promise a friend some things from your to-do list that you could do any time.
 That way you're always ready for an I-will
 [beemergency](https://blog.beeminder.com/glossary/#eep).
+(But if your Personal Rule for commits.to is that only natural utterances of "I will" count as loggable commitments then making contrived promises like that may be cheating.)
 
 The commits.to app's interactions with Beeminder (via Beeminder API calls) are as follows:
 
