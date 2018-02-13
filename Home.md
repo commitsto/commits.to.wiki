@@ -1,7 +1,6 @@
 <!-- Scratch notes for dreev:
 1. I don't like the magic of title-case-ifying
-2. Not currently setting or using xfin, I think
-3. Ugly "- - >" shown when no tdue is set
+2. Ugly "- - >" shown when no tdue is set
 4. Should email the user each new promise as it happens
 5. Username aliases: d, dan, danny, daniel, dreev, dreeves
 6. Let user maintain arbitrary list of redirects
@@ -863,11 +862,11 @@ We might want to display active and inactive promises differently.
 
 I sometimes dash out a promise URL on my phone but later would prefer a better URL.
 Maybe I'm sure no one is going to click on the original one (I continue to be surprised how infrequently people click on these URLs, especially once the novelty wears off) and would like to just change it and let the original link break.
-You should never just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
+Actually, you should never just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
 Or maybe you only made the promise verbally and logged it directly via the address bar of your browser.
 
-Or maybe alice.commits.to/send_the_report was dispatched and everyone knows it and now you want to promise to send_the_report again.
-The most un-can-of-worms-y way to do that is to rename the old promise to alice.commits.to/send_the_report-old or alice.commits.to/archived/send_the_report or something and then just start over with alice.commits.to/send_the_report like usual.
+Or maybe alice.commits.to/send_the_report was completed and everyone knows it and now you want to promise to send_the_report again.
+The most un-can-of-worms-y way to do that is to rename the old promise via a convetion like alice.commits.to/send_the_report-old or alice.commits.to/archived/send_the_report and then just start over with alice.commits.to/send_the_report like usual.
 
 (That could even be an Official Convention so that any promise page for "foo/by/soon" would look up and display links to any "archived/1/foo/by/soon", "archived/2/foo/by/soon", etc promises at the bottom, saying "looking for one of these previous incarnations of this promise?".
 The UI could help too: maybe promises have an archive button which replaces the path part of the URL "foo/by/soon" with "archived/1/foo/by/soon", or "archived/2/foo/by/soon" if there's already a "/1/", etc.
