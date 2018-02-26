@@ -3,27 +3,22 @@
 2. Ugly "- - >" shown when no tdue is set
 4. Should email the user each new promise as it happens
 5. Username aliases: d, dan, danny, daniel, dreev, dreeves
-6. Let user maintain arbitrary list of redirects
-7. Redirect: dreev.commits.to/finish_implementing_this_system -> dreev.commits.to/finish_implementing_this_system/by/january
-8. Always use browser's timezone
-9. Date parser preprocessor, given urtext:
+6. Linkify URLs in the note field so you can void a promise and link to the real one.
+7. Date parser preprocessor, given urtext:
  - /by/dec5 -> /by/dec_5
  - /by/(.*)tmw -> /by/$1tomorrow
  - change dashes and underscores and slashes to spaces
  - run it through sherlock
-10. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
+8. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
 https://www.postgresql.org/docs/9.1/static/pgtrgm.html
-11. Spec: Rejecting Unkosher URLs - notes below
-12. Spec: How To Best Use Commits.to (uttering "I will", etc)
-13. BUG: delete promise then hit back button
+9. Spec: How To Best Use Commits.to (uttering "I will", etc)
+
+Pitch: Commits.to lets you give more informative ETAs
 
 It was really bugging me that my future-tense statements could sometimes be falsehoods. 
 Like "I'll let you know how it goes" and then I forget to. 
 So I started building this elaborate system so that instead of making a potentially false statement about what I'll do I can instead, impeccably truthfully and more informatively, always give an exact probability that I'll do the thing. 
 My current reliability for doing what I say is 99.8%.
-
-deleted promises that keep reappearing:
-http://sergii.commits.to/work_on_points_2_to_4/by/next_monday
 
 I finally sent the yearly beemail yesterday! It was multiple days late and my dreev.commits.to reliability took a hit but I'm still at 99.8%. I continue to adore commits.to! I realized yesterday that the late penalty function brilliantly (if I do say so myself) harnesses the Schelling fences idea: The original deadline is the most focal but if you miss it and your reliability only gradually decays then you're on a one-more-hour/day/week-won't-matter slippery slope. The solution is to give the late penalty a discontinuous [first] derivative. (Point is, the penalty function is continuous but there are kinks in it.) It's still the case that you always lose reliability points second-by-second but you have sudden drops in reliability for missing each focal amount of lateness. Being within 60 seconds of the deadline is noticeably better than being 61 seconds late. And similarly for the 1 hour, 1 day, 1 week, 1 month, and 1 year lateness thresholds.
 
@@ -270,13 +265,13 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 | And a quibble with that quibble: If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character &mdash; like alice.commits.to/%41 &mdash; then browsers will helpfully undo the pointless percent-encoding. Like how 41 is the code for "A" so the previous URL will get turned into alice.commits.to/A and a promise will get created! There's really no solution to that other than to train users not to use special characters. |
 
 
-### Solution Spitballing for Problems with Slashes
+### Solution Spitballing/Brainstorming for Problems with Slashes
 
 1. Throw existing promises with slashes under the bus and just reject slashes.
 2. Legacy redirects for all existing promises with slashes, and then reject slashes.
 3. Only match up to the first slash.
-Like 
-We could still parse the stuff after that for setting the default due date upon promise creation.
+(This is how we originally spec'd the app.)
+We'd still parse the stuff after the first slash for setting the default due date upon promise creation, it would just be optional advisory-only info, kind of like how query strings are often used to track referrers and stuff.
 4. More radical: 
 Any new URL that is a prefix of an existing URL redirects to the existing URL.
 So if there were an existing URL 
