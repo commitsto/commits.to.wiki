@@ -277,10 +277,13 @@ So that's a bad choice for a promise URL.
 Ampersands, exclamation marks, dollar signs, parentheses, etc etc, are all rejected.
 If you try to hit a URL with any of these characters you get a 404 page that also explains these rules.
 
-| <center>Technical Quibble</center> |
+| <center>Technical Quibble About Percent-Encodings</center> |
 |--------------------------------------|
-| The above about percent-encoding is not quite true. There are some special characters that browsers seem to consistently not percent-encode. For example, `en.wikipedia.org/wiki/Möbius_strip`. So in theory it could be nice to allow those characters in promise URLs. As long as what the user typed and what the browser displays in the address bar are the same, then that's what we'd want as the urtext. If the browser changes what was typed &mdash; like with `bob.commits.to/foo^bar` &mdash; then we'd want to reject it. But this is a can of worms so we're going to disallow all non-ascii characters. Which we do by just rejecting percent symbols because all non-ascii characters get percent-encoded before being requested from the server.|
-| And a quibble with that quibble: If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character &mdash; like alice.commits.to/%41 &mdash; then browsers will helpfully undo the pointless percent-encoding. Like how 41 is the code for "A" so the previous URL will get turned into alice.commits.to/A and a promise will get created! There's really no solution to that other than to train users not to use special characters. |
+| The above about percent-encoding is not quite true. There are some special characters that modern browsers consistently don't percent-encode. For example, `en.wikipedia.org/wiki/Möbius_strip`. So in theory it could be nice to allow those characters in promise URLs. As long as what the user typed and what the browser displays in the address bar are the same, then that's what we'd want as the urtext. If the browser changes what was typed &mdash; like with `bob.commits.to/foo^bar` &mdash; then we'd want to reject it. But this is a can of worms so we're going to disallow all non-ASCII characters. Which we do by just rejecting percent symbols because all non-ASCII characters get percent-encoded before being requested from the server.|
+
+| <center>Metaquibble</center> |
+|--------------------------------------|
+| If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character then browsers will helpfully undo the pointless percent-encoding. For example, if you type `alice.commits.to/%41` in the address bar, what the server will get is `alice.commits.to/A` (because 41 is the code for "A"). So a promise will be created despite the user having typed a URL with a percent in it! There's really no solution to that other than to train users not to use special characters. |
 
 
 ### Solution Spitballing/Brainstorming for Problems with Slashes
@@ -317,7 +320,7 @@ Or maybe it will grow on me...
 * [IFORONE]
 Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need robust solutions for rogue promises anyway.
 ("I for one welcome our new slash overlords."
-But just kidding, I don't want this solution to win.)
+But just kidding, I just added this for completeness.)
 
 Note that we can't accept new beta users till we decide this.
 
