@@ -288,12 +288,20 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 Slashes are the only controversial case above, due to the hundreds of legacy URLs that currently use them.
 Here are our possible courses of action!
 
-1. Throw existing promises with slashes under the bus and just reject slashes.
-2. Legacy redirects for all existing promises with slashes, and then reject slashes.
-3. Only match up to the first slash.
+* [UNDERBUS]
+Throw existing promises with slashes under the bus and just reject slashes.
+All existing URLs get converted to their non-slashy equivalents, like `foo-by-5pm` instead of `foo/by/5pm`.
+* [LEGACYALL]
+Same but also make legacy redirects for all existing promises with slashes, and then reject slashes.
+* [LEGACYFEW]
+Combo of UNDERBUS and LEGACYALL.
+Reject slashes and create legacy redirects on a case by case basis for URLs that are actually out in the wild (a small fraction of them) and that turn out to be embarrassing to have be broken (if we're lucky not more than a handful, and presumably decreasing over time as we care less about more and more ancient links).
+* [SLASHBLIND]
+Only match up to the first slash.
 (This is how we originally spec'd the app.)
 We'd still parse the stuff after the first slash for setting the default due date upon promise creation, it would just be optional advisory-only info, kind of like how query strings are often used to track referrers and stuff.
-4. More radical: 
+* [PREFIXY]
+More radical: 
 Any new URL that is a prefix of an existing URL redirects to the existing URL.
 So if there were an existing URL 
 alice.commits.to/find_category_for_TPS_report 
@@ -306,7 +314,12 @@ It's also a bit like how GitHub handles long commit hashes.
 And StackOverflow's URLs work *kind of* like that.
 In any case, I wouldn't like this idea except that it solves the slashes problem.
 Or maybe it will grow on me...
-5. Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need robust solutions for rogue promises anyway.
+* [IFORONE]
+Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need robust solutions for rogue promises anyway.
+("I for one welcome our new slash overlords."
+But just kidding, I don't want this solution to win.)
+
+Note that we can't accept new beta users till we decide this.
 
 
 <!--
