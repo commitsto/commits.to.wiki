@@ -13,6 +13,9 @@
 https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 9. Spec: How To Best Use Commits.to (uttering "I will", etc)
 
+Another example of why slashes suck:
+http://stephen.commits.to/
+
 Pitch: Commits.to lets you give more informative ETAs
 
 It was really bugging me that my future-tense statements could sometimes be falsehoods. 
@@ -20,7 +23,9 @@ Like "I'll let you know how it goes" and then I forget to.
 So I started building this elaborate system so that instead of making a potentially false statement about what I'll do I can instead, impeccably truthfully and more informatively, always give an exact probability that I'll do the thing. 
 My current reliability for doing what I say is 99.8%.
 
-I finally sent the yearly beemail yesterday! It was multiple days late and my dreev.commits.to reliability took a hit but I'm still at 99.8%. I continue to adore commits.to! I realized yesterday that the late penalty function brilliantly (if I do say so myself) harnesses the Schelling fences idea: The original deadline is the most focal but if you miss it and your reliability only gradually decays then you're on a one-more-hour/day/week-won't-matter slippery slope. The solution is to give the late penalty a discontinuous [first] derivative. (Point is, the penalty function is continuous but there are kinks in it.) It's still the case that you always lose reliability points second-by-second but you have sudden drops in reliability for missing each focal amount of lateness. Being within 60 seconds of the deadline is noticeably better than being 61 seconds late. And similarly for the 1 hour, 1 day, 1 week, 1 month, and 1 year lateness thresholds.
+I finally sent the yearly beemail yesterday! It was multiple days late and my dreev.commits.to reliability took a hit but I'm still at 99.8%. I continue to adore commits.to! I realized yesterday that the late penalty function brilliantly (if I do say so myself) harnesses the Schelling fences idea: 
+(http://blog.beeminder.com/schelling)
+The original deadline is the most focal but if you miss it and your reliability only gradually decays then you're on a one-more-hour/day/week-won't-matter slippery slope. The solution is to give the late penalty a discontinuous [first] derivative. (Point is, the penalty function is continuous but there are kinks in it.) It's still the case that you always lose reliability points second-by-second but you have sudden drops in reliability for missing each focal amount of lateness. Being within 60 seconds of the deadline is noticeably better than being 61 seconds late. And similarly for the 1 hour, 1 day, 1 week, 1 month, and 1 year lateness thresholds.
 
 
 debating with philip:
@@ -161,11 +166,21 @@ but will wait on that till we have user logins)
 <a name="creation-on-get"></a>
 ## Creation on GET
 
-Creating an object in a database on the server in response to a GET request is pretty unkosher.
-We've decided it's worth it because of how elegantly it reduces the friction for the user.
-If/when that's abused we'll revisit it but initially we're making all tradeoffs in favor of lower friction.
+Creating an object in a database on the server in response to a GET request is not considered kosher.
+(Webdevs, please suppress your derisive snorts!)
+And, yes, it has practical disadvantages like crawlers creating rogue promises.
+The obvious way to solve that would be to have the GET request generate a page with a button which makes a POST request to confirm creation of the promise.
 
-Also it's a nice feature how every yourname.commits.to URL you type gets almost automatically logged as a promise.
+But we're treating it as a core design principle to make all tradeoffs in favor of lower friction, and removing a confirmation click removes friction.
+In some chat clients, URLs are prefetched to show inline previews and in that case create-on-GET means no clicks at all.
+Also we've found that a typical promisee who clicks on a URL won't click a confirmation button.
+It feels presumptuous or something.
+Or the page looked too intimidating in our early prototypes.
+
+In any case, we're running with create-on-GET.
+We really like how every yourname.commits.to URL you type gets almost automatically logged as a promise.
+And by restricting the allowed URL format we are finding that rogue promises from crawlers can be a non-issue.
+As for possible abuse as we scale up, that's a bridge we'll cross when we get to it.
 
 ### Allowed URL Format
 
@@ -174,36 +189,38 @@ Originally we planned to turn any valid URL into a promise.
 Whatever the user sees in the browser address bar 
 (minus the `http://` or `https://`), 
 that's what we'd capture as the urtext.
-That would be simple in one sense.
+That would be ideally simple in one sense.
 But it turns out to be hard to match what browsers do 
 (if they're even consistent with each other or themselves over time) 
 and chat clients aren't consistent in how they linkify typed URLs. 
 Here be dragons, cans of worms, rabbitholes, and minefields.
 
-So the other way to be as simple as possible is to have the shortest possible list of allowed characters.
-That's what we're aiming for.
-
-First, usernames must be all lowercase, start with a letter, and contain only letters and numbers.
-Maybe we'll allow hyphens if someone really wants one.
-But no dots, i.e., no sub-subdomains.
-And no other characters that might technically be allowed in domain names.
-That would be ugly.
-
-For the path &mdash;
-the part after the domain (technically path plus query string, if any) &mdash; 
-we're more forgiving but are still deeming most special characters illegal.
-The problem with being permissive about what characters we allow is that there are some characters that cause problems and that we don't have a good way to reject.
-So the plan is to train users to stick to the basics so they don't end up trying to use one of the characters that will break things.
-Also choice overwhelms people.
-I'm not entirely sure we shouldn't limit URLs to just letters, numbers, and dashes and nothing else.
-(E.g., `bob.commits.to/do-the-thing-by-5-30pm`.)
-Everything else we allow is more thinking the user has to do when typing a URL, especially for new users.
-
-(From user testing we've witnessed that a list of allowed characters that feels natural to nerds can feel arbitrary and bewildering to non-technical users. 
+With "allow anything" off the table, the way to be as simple as possible is to have the shortest possible list of allowed characters.
+For usability, choice equals friction.
+In observing real-world usage with a non-technical user, we've witnessed uncertainty about the URL format prevent them from creating promises.
+A list of allowed characters that feels natural to nerds can feel arbitrary and bewildering to non-nerds.
 Even people who are fine with the interface of typing URLs to create promises. 
-Typing the URL just feels more stressful when they can't predict if they're doing it right.)
+Typing the URL just feels more stressful when they can't predict if they're doing it right.
 
-In any case, here's the full list of possible characters for the part of the URL after the domain name, whether we currently allow them, and what the considerations are:
+And there's a more pragmatic reason to severely restrict the allowed characters in a promise URL.
+Namely, there are several characters (discussed below) that cause problems and that we don't have a good way to reject.
+By rejecting as many other special characters as possible, we train users to stick to the basics and minimize the chances that they'll stumble on a URL with a character that will break things.
+
+(The logical extreme of this is to limit URLs to just letters, numbers, and dashes, and nothing else.
+E.g., `bob.commits.to/do-the-thing-by-5-30pm`.
+Or to be ridiculously extreme, `bob.commits.to/DoTheThingBy530pm`.
+Each additional special character we allow is more thinking required of a new user to type a URL.
+But we're not targetting that extreme yet.)
+
+Without further ado, here are the exact rules for the URL format.
+
+First, usernames are easy. 
+They must be all lowercase, start with a letter, and contain only ASCII letters and numbers.
+No hyphens, even though those are common in subdomains.
+And no dots, i.e., no sub-subdomains.
+And no other characters that might technically be allowed in domain names.
+
+For the part of the URL after the domain name (ok, after the slash after the domain name &mdash; turns out that slash isn't necessarily obvious to non-technical users), the following is the full list of possible characters, whether we currently allow them, and what the considerations are.
 
 1. Lower case ASCII letters (a-z) are obviously always allowed.
 
@@ -217,34 +234,35 @@ It's even allowed to use nothing but numbers (please don't actually do that).
 
 5. Dashes (`-`) are allowed.
 
-6. Slashes (`/`) are currently allowed but we're debating this.
+6. Slashes (`/`) are currently allowed but deprecated.
+(Please avoid!)
 There are currently hundreds of existing promises with slashes.
 Slashes seem to cause problems because people, and maybe bots, when they see something like bob.commits.to/foo/by/soon will sometimes try hitting bob.commits.to/foo/by and bob.commits.to/foo.
-I've seen that happen a few times when giving out commits.to links publicly.
+I've seen that happen often when giving out commits.to links publicly.
 
 7. Colons (`:`) are currently allowed but we're debating this.
 There are currently a handful of existing promises with colons.
-They're useful for specifying times of day.
+They're useful enough for specifying times of day that it's hard to argue against them on mere principle, nor do they seem to cause any practical problems.
+Though ironically they're one of the characters you might least expect to be allowed in a URL since they have special meaning for specifying a custom port when appended to the domain portion of the URL.
 
 8. Hashes (`#`) *ought* to be disallowed but this is technically hard!
 Normally URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server.
 So we don't have an easy way to reject them.
 There's a way to solve this &mdash;
 [capturing anchor links](https://stackoverflow.com/questions/18796421/capture-anchor-link) &mdash;
-with client-side javascript and passing it to the server which will be nice to implement later.
+with client-side javascript and passing it to the server, which will be nice to implement later.
 Currently if you use a hash in a promise URL, we silently fail: 
 The first occurrence of `#` and everything after it will be dropped from the URL the server sees.
 
-9. Question marks (`?`) are currently reluctantly allowed.
+9. Question marks (`?`) are currently allowed but definitely deprecated.
 No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
 Anything after the first question mark is technically the query string.
-If a promise URL did contain a question mark, the link to edit the promise would break, due to a limitation of our current implementation.
 So for now we're voluntarily avoiding question marks in URLs.
 (Another important problem with question marks: since our route matching doesn't see anything after the first question mark, all other characters that would normally be rejected will sneak through if they come anywhere after a question mark.)
 
 10. Ats (`@`) are currently allowed because there's one existing promise that uses one but it would be nice to reject these.
 
-11. Dots (`.`) are not allowed.
+11. Dots (`.`) are not allowed (UPDATE: allowed but deprecated; please don't use!).
 It's handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
 
 12. Percents (`%`) are not allowed.
@@ -267,6 +285,9 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 
 ### Solution Spitballing/Brainstorming for Problems with Slashes
 
+Slashes are the only controversial case above, due to the hundreds of legacy URLs that currently use them.
+Here are our possible courses of action!
+
 1. Throw existing promises with slashes under the bus and just reject slashes.
 2. Legacy redirects for all existing promises with slashes, and then reject slashes.
 3. Only match up to the first slash.
@@ -285,7 +306,7 @@ It's also a bit like how GitHub handles long commit hashes.
 And StackOverflow's URLs work *kind of* like that.
 In any case, I wouldn't like this idea except that it solves the slashes problem.
 Or maybe it will grow on me...
-5. Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need solutions for rogue promises anyway.
+5. Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need robust solutions for rogue promises anyway.
 
 
 <!--
@@ -779,7 +800,10 @@ I think we'll be in a better position to make these kinds of design decisions af
 If you were late in the past but are always on time now, your past sins should fade over time.
 In other words, we should apply a discount rate to reliability scores.
 This is super straightforward and I (dreev) can add the code to do it when we're ready.
-I'm thinking 6% or 36% per year.
+Candidate rates include 
+6% per year (the interest rate the Beeminder founders lend money to each other at) and 
+36% per year (the basis of Beeminder's 
+[Exquisitely Fair Pre-Pay Discounts](https://blog.beeminder.com/fair/ "Not to be confused with blog.beeminder.com/faire")).
 
 
 ## For Later: Account Settings
