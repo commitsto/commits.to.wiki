@@ -5,8 +5,8 @@
 5. Username aliases: d, dan, danny, daniel, dreev, dreeves
 6. Linkify URLs in the note field so you can void a promise and link to the real one.
 7. Date parser preprocessor, given urtext:
- - /by/dec5 -> /by/dec_5
- - /by/(.*)tmw -> /by/$1tomorrow
+ - _by_dec5 -> _by_dec_5
+ - _by_(.*)tmw -> _by_$1tomorrow
  - change dashes and underscores and slashes to spaces
  - run it through sherlock
 8. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
@@ -58,10 +58,10 @@ For that to work, we don't need to assume anything about the kinds of things Ali
 Even if we later support multiple domains I'm now thinking that we can still just key on urtext. 
 So the following would all be entirely distinct promises:
 
-* `alice.commits.to/foo/by/tue`
-* `alice.promises.to/foo/by/tue`
-* `alice.commits.to/foo/by/tuesday`
-* `alice.promises.to/foo/by/tuesday`
+* `alice.commits.to/foo_by_tue`
+* `alice.promises.to/foo_by_tue`
+* `alice.commits.to/foo_by_tuesday`
+* `alice.promises.to/foo_by_tuesday`
 
 Of course right now promises.to redirects to commits.to so the domain part is moot. There's only one domain. And I don't think it's worth designing for the multiple domain case. With promises.to redirecting, the app can treat commits.to as the only domain there is.
 
@@ -70,8 +70,8 @@ Even with username aliases I think we just treat the full URL as the unique prom
 
 Current database fields:
 
-* `id`: alice/foo/by/tmw [user+'/'+path]
-* `urtext`: foo/by/tmw [technically path]
+* `id`: alice/foo_by_tmw [user+'/'+path]
+* `urtext`: foo_by_tmw [technically path]
 * `slug`: foo [not used for anything]
 * `note`: blah blah
 * `tini`: timestamp
@@ -111,7 +111,7 @@ statement, let's say
 you type a URL like so:
 
 ```
-alice.commits.to/send_bob_edits/by/tomorrow_5pm
+alice.commits.to/send_bob_edits_by_tomorrow_5pm
 ```
 
 As in, you literally type that, on the fly, directly to Bob, manually, when you're making the commitment to him.
@@ -138,23 +138,23 @@ I'm excited for this to be something anyone can use!
 <a name="overview"></a>
 ## Overview
 
-You create a promise by constructing a URL (URL as UI!) and you mark a promise complete by surfing to that URL and checking a box.
+You create a promise by constructing a URL (URL as UI!) and you mark a promise complete by surfing to that URL and checking a box or clicking a button.
 By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function) we show a real-time reliability percentage for each user.
 
-We'll first deploy something that works for ourselves as the simplest possible CRUD app.
+We've first deployed something that works for ourselves as the simplest possible CRUD app.
 No logins, no user accounts, no security, nothing.
 Anyone can surf to the URL for any promise and have carte blanche on changing it in any way.
 We just store all the promises and show the reliability statistics based on them.
 
 Here's a walk-through of what needs to happen for a generic example of Jo promising to do a thing by noon:
 
-1. Jo surfs to `jo.commits.to/do_a_thing/by/noon`
+1. Jo surfs to `jo.commits.to/do_a_thing_by_noon`
 (see "[Creation on GET](#creation-on-get)")
 2. The system checks if a promise with that URL exists yet
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 3. If not, create it
 (see "[Promise Data Structure](#promise-data-structure)")
-4. The page served up for `jo.commits.to/do_a_thing/by/noon` shows a form with some of the promise fields
+4. The page served up for `jo.commits.to/do_a_thing_by_noon` shows a form with some of the promise fields
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)")
 5. It also shows a big countdown to the deadline and any late penalty if the deadline has passed
 (see "[Late Penalties](#late-penalties)")
@@ -166,7 +166,7 @@ Here's a walk-through of what needs to happen for a generic example of Jo promis
 [Beeminder Integration](#for-later-beeminder-integration)
 but will wait on that till we have user logins)
 8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
-9. If you go to just `jo.commits.to` or `jo.promises.to` you see Jo's overall reliability score and a list of all her promises, sorted by due date would be nice
+9. If you go to just `jo.commits.to` or `jo.promises.to` you see Jo's overall reliability score and a list of all her promises, sorted by due date
 
 
 <a name="creation-on-get"></a>
@@ -190,7 +190,15 @@ As for possible abuse as we scale up, that's a bridge we'll cross when we get to
 
 ### Allowed URL Format
 
-From seeing non-nerd confusion with this so far, we're viewing every possible simplification to the URL rules to be net positive.
+If you want to skip all the philosophizing and hand-wringing, the upshot is that the characters you can and can't use in a promise URL are like so:
+
+**YES**: `a-z` `A-Z` `0-9` `-` `_`  
+**OKFINE**: `:`  
+**AVOID**: `/` `.` `@` `?`  
+**NO**: `#` `%` (*all other characters*)  
+
+And the very long version is like this.
+From seeing non-nerd confusion so far, we're viewing every possible simplification to the URL rules to be net positive.
 Originally we planned to turn any valid URL into a promise.
 Whatever the user sees in the browser address bar 
 (minus the `http://` or `https://`), 
@@ -242,9 +250,11 @@ It's even allowed to use nothing but numbers (please don't actually do that).
 
 6. Slashes (`/`) are currently allowed but deprecated.
 (Please avoid!)
-There are currently hundreds of existing promises with slashes.
-Slashes seem to cause problems because people, and maybe bots, when they see something like bob.commits.to/foo/by/soon will sometimes try hitting bob.commits.to/foo/by and bob.commits.to/foo.
+There are currently hundreds of existing promises with slashes because our original implementation assumed due dates in the URL would be prefixed with `/by/`.
+But slashes seem to cause problems because people, and maybe bots, when they see something like `bob.commits.to/foo/by/soon` will sometimes try hitting `bob.commits.to/foo/by` and `bob.commits.to/foo`.
 I've seen that happen often when giving out commits.to links publicly.
+A related problem is that it's not obvious that URLs like `alice.commits.to/reply_to_bob/by/5pm` and `alice.commits.to/reply_to_bob/by/4pm` are treated as entirely distinct.
+Change those to `alice.commits.to/reply_to_bob_by_5pm` and `alice.commits.to/reply_to_bob_by_4pm` and it's more clear that the system won't try to do any magic to treat those as referring to the same underlying promise.
 
 7. Colons (`:`) are currently allowed but we're debating this.
 There are currently a handful of existing promises with colons.
@@ -263,7 +273,6 @@ The first occurrence of `#` and everything after it will be dropped from the URL
 9. Question marks (`?`) are currently allowed but definitely deprecated.
 No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
 Anything after the first question mark is technically the query string.
-So for now we're voluntarily avoiding question marks in URLs.
 (Another important problem with question marks: since our route matching doesn't see anything after the first question mark, all other characters that would normally be rejected will sneak through if they come anywhere after a question mark.)
 
 10. Ats (`@`) are currently allowed because there's one existing promise that uses one but it would be nice to reject these.
@@ -290,13 +299,6 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 | <center>Metaquibble</center> |
 |--------------------------------------|
 | If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character then browsers will helpfully undo the pointless percent-encoding. For example, if you type `alice.commits.to/%41` in the address bar, what the server will get is `alice.commits.to/A` (because 41 is the code for "A"). So a promise will be created despite the user having typed a URL with a percent in it! There's really no solution to that other than to train users not to use special characters. |
-
-In summary:
-
-**YES**: `a-z` `A-Z` `0-9` `-` `_`  
-**OKFINE**: `:`  
-**AVOID**: `/` `.` `@` `?`  
-**NO**: `#` `%` (all other characters)  
 
 
 ### Solution Spitballing/Brainstorming for Problems with Slashes
@@ -389,7 +391,7 @@ The following fields comprise a Promise object:
 * `tfin`: unixtime that the promise was (fractionally) fulfilled (even if 0%)
 * `xfin`: fraction fulfilled, default null to indicate still pending
 * (`firm`: true when the due date is confirmed and can't be edited again )
-* (`void`: true if the promise became unfulfillable or moot )
+* `void`: true if the promise became unfulfillable or moot
 * `clix`: number of clicks a promise has gotten
 * (`bmid`: the id of the Beeminder datapoint for this promise )
 
@@ -397,8 +399,8 @@ The following fields comprise a Promise object:
 
 For example:
 
-* `urtext` = "bob.commits.to/Foo_the_bar/by/noon_tomorrow"
-* `urlx` = "bob/Foo_the_bar/by/noon_tomorrow"
+* `urtext` = "bob.commits.to/Foo_the_bar_by_noon_tomorrow"
+* `urlx` = "bob/Foo_the_bar_by_noon_tomorrow"
 * `user` = "bob"
 * `note` = "promised in slack discussion about such-and-such"
 * `tini` = [unixtime of first GET request of the promise's URL]
@@ -455,6 +457,8 @@ Unchecking the box sets `tfin` and `xfin` both back to null.
 
 In advanced mode the user can edit all of the following fields:
 
+* `note`
+* `void`
 * `tini` (initially the timestamp of the [first GET request](#creation-on-get))
 * `tdue`
 * `tfin`
@@ -516,10 +520,11 @@ Whenever anything about the promise changes it should be automatically mirrored 
 <!-- maybe the promise uniqueness part mostly goes without saying now that we've scrapped the slug stuff? -->
 
 First, what should happen if alice says
-`alice.commits.to/send_the_report/by/thu` one week and then says
-`alice.commits.to/send_the_report/by/fri` the next week?
+`alice.commits.to/send_the_report_by_thu` one week and then says
+`alice.commits.to/send_the_report_by_fri` the next week?
 
 Answer: Promises are keyed only on the URL so those are entirely distinct promises.
+(This is pretty obvious now but was less so when we were using URLs like `alice.commits.to/send_the_report/by/thu`.)
 Which also means that if she uses exactly the same URL both weeks, the second time it will still resolve to the original promise, even if it's marked completed.
 
 In practice it seems to be easy to make an unlimited number of unique names for promises and if there is a collision it's perfectly clear to the user why and what to do about it.
@@ -527,18 +532,18 @@ Namely, make up a new URL!
 Later we can consider letting the user change the existing URL if they're ok with any links to the old promise pointing at the new one instead.
 But for the MVP, promise URLs are just necessarily unique.
 
-What about the `/by/` part of the URL?
+What about the `_by_` part of the URL?
 If the promise is first being created then we run it through a date parser and initialize the due date to whatever it says.
-If there's no `/by/...` part or we couldn't parse it as a date/time, `tdue` defaults to a week from now.
-If the promise already exists then the `/by/` part doesn't matter.
+If there's no `_by_...` part or we couldn't parse it as a date/time, `tdue` defaults to a week from now.
+If the promise already exists then the `_by_` part doesn't matter.
 It will never override a `tdue` that's already set.
 
-In short, the `/by/...` part of the URL is strictly advisory and can be changed by the user any time
+In short, the `_by_...` part of the URL is strictly advisory and can be changed by the user any time
 (see "[Marking Promises Fulfilled](#marking-promises-fulfilled)").
 
 | <center>Implementation Note</center> |
 |--------------------------------------|
-| Chris Butler found [the Sherlock date parser](http://blog.metamorphium.com/Sherlock/) which seems excellent. |
+| The [Sherlock date parser](http://blog.metamorphium.com/Sherlock/) is working well for this. It can be passed the whole urtext (with dashes and underscores replaced with spaces) and pick out the date fine. So the word "by" doesn't have to appear. For example, "reply in 2 weeks" or even "file the report march 30" are fine.|
 
 <!--
 <table>
@@ -554,7 +559,7 @@ In short, the `/by/...` part of the URL is strictly advisory and can be changed 
 
 | <center>Implementation Note</center> |
 |--------------------------------------|
-| The implementation of this is [written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js). |
+| The implementation of this is [written and tested](https://github.com/beeminder/iwill/blob/master/lib/latepenalty.js). Nothing left to do here!|
 
 A big part of commits.to is tracking how reliable you are.
 Namely, what fraction of the promises you logged did you actually fulfill?
@@ -702,7 +707,7 @@ and has a reliability of
 The user's overall realtime reliability score should be shown prominently next to the username wherever it appears or huge in the header or something.
 It's the most important number in the whole app.
 Especially cool is how it will tick down in real time when one of your deadlines passes.
-(Dreev recommends React for having numbers like that always updated in real time.)
+(We recommend React for having numbers like that always updated in real time.)
 
 
 <a name="calendar-integration"></a>
@@ -713,13 +718,13 @@ Namely, for each promise, create a link the user can click on to add it to their
 Like this:
 
 <a target="_blank"
-href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thing&dates=20171130T235959/20171130T235959&ctz=America/Los_Angeles&details=alice.commits.to/do_the_thing/by/end_of_month"><img border="0" src="https://www.google.com/calendar/images/ext/gc_button1_en.gif"></a>
+href="https://calendar.google.com/calendar/event?action=TEMPLATE&text=do_the_thing_by_end_of_month&dates=20171130T235959/20171130T235959&ctz=America/Los_Angeles&details=alice.commits.to/do_the_thing_by_end_of_month"><img border="0" src="https://www.google.com/calendar/images/ext/gc_button1_en.gif"></a>
 
 Just view the html for that button here to see how that's constructed.
 (Source:
 [StackOverflow answer](https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar).)
-For the event text, use the part of the URL after "commits.to/" and before "/by/", if present.
-For the the event details: the promise's URL.
+For the event text, use the part of the URL after "commits.to/".
+For the the event details: the whole URL.
 And for both the start and end date of the calendar event: the promise's deadline.
 No Calendar API is needed that way &mdash; just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
 
@@ -800,7 +805,7 @@ The commits.to app's interactions with Beeminder (via Beeminder API calls) are a
 ## For Later: Color-coding
 
 * Gray: completed promises
-* Hot pink or showing flames or something cute: past due promises
+* Hot pink or showing flames or something cute: overdue promises
 * Red: deadline in less than 24 hours
 * Orange: deadline in less than 48 hours
 * Blue: deadline in less than 72 hours
@@ -857,14 +862,17 @@ I don't actually like these, just brainstorming:
 2. **Less magical version**:
    A non-alphanumeric character must follow "alice.commits.to/" and that
    character is taken as the ersatz space. Eg:
-   alice.commits.to/_start_her_promises_with_underscores
+   `alice.commits.to/_start_her_promises_with_underscores`
 3. **Zero magic**:
    Never tamper with the description as written in the URL at all.
+4. **Overzealous spaces**:
+   Treat both dashes and underscores as spaces.
 
 For the MVP we definitely just want to use the descriptions in the URL as given.
 At most we can apply a `humanize()` function to them when displaying the promise on the page that could, for example, replace underscores with spaces.
 Or try to be smart and turn "do-the-thing" into "do the thing" but also display the slug "do_things_1-3" as "do things 1-3" and not "do things 1 3".
 It's a can of worms so for the MVP we should pick something very simple and only do it in the display logic.
+
 
 ## For Later: Calendar as UI
 
@@ -910,21 +918,21 @@ We might want to display active and inactive promises differently.
 
 I sometimes dash out a promise URL on my phone but later would prefer a better URL.
 Maybe I'm sure no one is going to click on the original one (I continue to be surprised how infrequently people click on these URLs, especially once the novelty wears off) and would like to just change it and let the original link break.
-Actually, you should never just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
+Ok, you shouldn't ever just assume your promisee won't click the link but maybe you explicitly gave the new, better one.
 Or maybe you only made the promise verbally and logged it directly via the address bar of your browser.
 
 Or maybe alice.commits.to/send_the_report was completed and everyone knows it and now you want to promise to send_the_report again.
-The most un-can-of-worms-y way to do that is to rename the old promise via a convetion like alice.commits.to/send_the_report-old or alice.commits.to/archived/send_the_report and then just start over with alice.commits.to/send_the_report like usual.
+The most un-can-of-worms-y way to do that is to rename the old promise via a convention like alice.commits.to/send_the_report-old or alice.commits.to/archived:send_the_report and then just start over with alice.commits.to/send_the_report like usual.
 
-(That could even be an Official Convention so that any promise page for "foo/by/soon" would look up and display links to any "archived/1/foo/by/soon", "archived/2/foo/by/soon", etc promises at the bottom, saying "looking for one of these previous incarnations of this promise?".
-The UI could help too: maybe promises have an archive button which replaces the path part of the URL "foo/by/soon" with "archived/1/foo/by/soon", or "archived/2/foo/by/soon" if there's already a "/1/", etc.
+(That could even be an Official Convention so that any promise page for "foo_by_soon" would look up and display links to any "archived:1:foo_by_soon", "archived:2:foo_by_soon", etc promises at the bottom, saying "looking for one of these previous incarnations of this promise?".
+The UI could help too: maybe promises have an archive button which replaces the path part of the URL "foo_by_soon" with "archived:1:foo_by_soon", or "archived:2:foo_by_soon" if there's already a ":1:", etc.
 So you hit archive and then any old links to the promise will create a new promise but with a pointer to the archived version.)
 
 Whatever the reason, you sometimes want to change a promise's URL.
 We could just let you do that, showing in real time as you edit it whether the new URL is taken.
 If it's not taken then let the user hit submit.
 
-I don't think that's too onerous to implement and will be worth it soon after the MVP.
+I think that will be worth implementing soon after the MVP.
 At least the renaming, if not the whole archiving/reusing convention.
 
 Finally, some pie in the sky for later still:
@@ -947,14 +955,3 @@ we currently have "promises.to" and "commits.to" which are pretty synonomous but
 Like "promising" is one thing but if it's alice.intends.to (not that we have that domain) then maybe it doesn't fully count against you if you don't actually do it.
 Also if we made this work for people's personal domain names, like dreev.es/will, then we could have arbitrary verbs &mdash; dreev.es/might, etc.
 So maybe `verb` would make sense as one of the promise data structure fields in the future?
-(This is also too half-baked to do anything with.)
-
-
-## Getting something dogfoodable as quickly as possible
-
-1. Parse incoming promises so all the fields are stored on GET
-2. Anything not parseable yields an error that the user sees when clicking on the URL
-3. Let you mark a promise fulfilled (or fractionally fulfilled, including 0%)
-4. No privacy or security features; everything is public
-5. Easy: construct a link the user can click to create the calendar event
-6. Realtime reliability score! (Code is done; just needs hooking up)
