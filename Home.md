@@ -300,7 +300,7 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 |--------------------------------------|
 | If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character then browsers will helpfully undo the pointless percent-encoding. For example, if you type `alice.commits.to/%41` in the address bar, what the server will get is `alice.commits.to/A` (because 41 is the code for "A"). So a promise will be created despite the user having typed a URL with a percent in it! There's really no solution to that other than to train users not to use special characters. |
 
-
+<!-- For posterity/reference:
 ### Solution Spitballing/Brainstorming for Problems with Slashes
 
 Slashes are the only controversial case above, due to the hundreds of legacy URLs that currently use them.
@@ -336,9 +336,32 @@ Or maybe it will grow on me...
 Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need robust solutions for rogue promises anyway.
 ("I for one welcome our new slash overlords."
 But just kidding, I just added this for completeness.)
+-->
 
-Note that we can't accept new beta users till we decide this.
+### Legacy Migration For URLs with Slashes
 
+Slashes are the only controversial case above, due to the 279 legacy URLs that currently use them.
+Here's what we're going to do:
+If a URL contains a slash, it will 404, but also in that case it will display a huge "Did You Mean" with a big link to the deslashed version of the URL.
+
+The algorithm for deslashing is like so:
+Find the first dash or underscore in the urtext and call it `sep`.
+(One dumb special case: if the urtext starts with `schedule-k_tax_thing` then set `sep` to be an underscore.)
+If `sep==='-'`, globally replace slashes in the urtext with dashes.
+If `sep==='_'`, globally replace slashes in the urtext with underscores.
+
+The migration plan is then as follows:
+
+1. Perform an update query to run the deslashing algorithm on all promises with slashes.
+2. At the same time or on the heels of #1, make any route containing a slash serve up a 404 page.
+3. Include logic in the 404 rendering to add the "Did You Mean" if the urtext contains a slash 
+*but no other special character such as dots or question marks*.
+With the deslashing algorithm as a function, we can just run it on the fly on the URL the user requested to dynamically generate the link to the deslashed version.
+4. After the "Did You Mean" link, add: "(Our URL format changed! Slashes are no longer valid. Please update your bookmarks and get with the program!)"
+
+
+**Note on URL format**:
+We're waiting for the implementation and this section of the spec to match each other before accepting more beta users.
 
 <!--
 Little picture: Why does this error handling code not run when I surf to 
