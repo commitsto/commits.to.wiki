@@ -12,6 +12,12 @@
 8. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
 https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 9. Spec: How To Best Use Commits.to (uttering "I will", etc)
+10. Kinda slick thing I'd like to do with sorting:
+Sort first by slope of the penalty function, ie, the most urgent promise is the one that's draining your reliability the fastest, not necessarily the promise most overdue.
+Or maybe better/easier: sort by amount of time till next Schelling fence.
+Except if you just passed a Schelling fence, that's when your score is dropping very fast.
+11. Redirect to canonicalized version of URL. For example, promises are case sensitive but all case variations map to the originally created promise. So if you creat alice.commits.to/aBc and then surf to alice.commits.to/ABC it should 301-redirect to alice.commits.to/aBc
+12. Treat a dash as an uppercase underscore.
 
 Another example of why slashes suck:
 http://stephen.commits.to/
@@ -284,6 +290,13 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 | <center>Metaquibble</center> |
 |--------------------------------------|
 | If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character then browsers will helpfully undo the pointless percent-encoding. For example, if you type `alice.commits.to/%41` in the address bar, what the server will get is `alice.commits.to/A` (because 41 is the code for "A"). So a promise will be created despite the user having typed a URL with a percent in it! There's really no solution to that other than to train users not to use special characters. |
+
+In summary:
+
+**YES**: `a-z` `A-Z` `0-9` `-` `_`  
+**OKFINE**: `:`  
+**AVOID**: `/` `.` `@` `?`  
+**NO**: `#` `%` (all other characters)  
 
 
 ### Solution Spitballing/Brainstorming for Problems with Slashes
