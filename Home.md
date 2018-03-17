@@ -358,6 +358,8 @@ Now simply globally replace slashes in the urtext with `sep`.
 The migration plan is then as follows:
 
 1. Perform an update query to run the deslashing algorithm on all promises with slashes.
+If the deslashed version already exists though, do nothing.
+We'll manually clean those up.
 2. At the same time or on the heels of #1, make any route containing a slash serve up a 404 page.
 3. Include logic in the 404 rendering to add the "Did You Mean" if the urtext contains a slash 
 *but no other special character such as dots or question marks*.
@@ -675,7 +677,7 @@ First a handy function to compute the most possible credit (least late penalty) 
 // The most possible credit (least late penalty) a promise p can have
 function rosycredit(p) {
   if (p.tdue === null) { return 1 }
-  const ot = p.tfin === null ? now() : p.tfin   // optimistic tfin is now
+  const ot = (p.tfin === null ? now() : p.tfin)  // optimistic tfin is now
   return credit(ot - p.tdue)
 }
 ```
