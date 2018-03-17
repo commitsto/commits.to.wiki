@@ -53,6 +53,11 @@ It's not just about goosing your numbers with easy commitments. Probably you're 
 
 For that to work, we don't need to assume anything about the kinds of things Alice commits to, just that she's consistent in ... TODO
 
+FAQ3: Can I use this as a general to-do list?
+
+ANS3: No, it's just for tracking explicit commitments you've made.
+
+
 # For Later: Keying On The Full Urtext
 
 Even if we later support multiple domains I'm now thinking that we can still just key on urtext. 
@@ -856,11 +861,32 @@ I think we'll be in a better position to make these kinds of design decisions af
 
 If you were late in the past but are always on time now, your past sins should fade over time.
 In other words, we should apply a discount rate to reliability scores.
-This is super straightforward and I (dreev) can add the code to do it when we're ready.
-Candidate rates include 
-6% per year (the interest rate the Beeminder founders lend money to each other at) and 
-36% per year (the basis of Beeminder's 
-[Exquisitely Fair Pre-Pay Discounts](https://blog.beeminder.com/fair/ "Not to be confused with blog.beeminder.com/faire")).
+Let's declare 6% per year to be reasonable.
+So set a constant 
+`R = 0.06` as well as 
+`SIY = 31557600` for seconds in a year because we'll need the discount rate per second.
+
+So instead of summing up the scores for the promises and dividing by how many there are, we take a weighted average of the scores.
+A score's weight is `exp(-R*a/SIY)` where `a` is the age of that promise.
+(Note that if a promise's age is zero then its weight is 1, and it takes about 12 years for a promise to lose half its weight.)
+We can compute the age of a promise like so:
+
+```javascript
+// Return seconds elapsed since a promise's most recent milestone, where
+// milestones include the promise being made, being due, & being fulfilled.
+// If any of those are in the future, then the age is zero.
+function age(p) {
+  const t = Math.max(p.tini, p.tdue, p.tfin)
+  return Math.max(0, now() - t)
+}
+```
+
+So we just multiple the scores by their weights, sum them up, and divide by the sum of the weights.
+Easy peasy.
+
+(Note that 6% per year may take a long time to be perceptible.
+We could also try 36% per year &mdash; the basis of Beeminder's 
+[Exquisitely Fair Pre-Pay Discounts](https://blog.beeminder.com/fair/ "Not to be confused with blog.beeminder.com/faire").)
 
 
 ## For Later: Account Settings
