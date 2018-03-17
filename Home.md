@@ -881,7 +881,7 @@ function age(p) {
 }
 ```
 
-So we just multiple the scores by their weights, sum them up, and divide by the sum of the weights.
+So we just multiply the scores by their weights, sum them up, and divide by the sum of the weights.
 Easy peasy.
 
 (Note that 6% per year may take a long time to be perceptible.
