@@ -346,9 +346,9 @@ If a URL contains a slash, it will 404, but also in that case it will display a 
 
 The algorithm for deslashing is like so:
 Find the first dash or underscore in the urtext and call it `sep`.
+I.e., `sep==='-'` or `sep==='_'`.
 (One dumb special case: if the urtext starts with `schedule-k_tax_thing` then set `sep` to be an underscore.)
-If `sep==='-'`, globally replace slashes in the urtext with dashes.
-If `sep==='_'`, globally replace slashes in the urtext with underscores.
+Now simply globally replace slashes in the urtext with `sep`.
 
 The migration plan is then as follows:
 
