@@ -1,26 +1,19 @@
 <!-- Scratch notes for dreev:
 1. I don't like the magic of title-case-ifying
-2. Ugly "- - >" shown when no tdue is set
-4. Should email the user each new promise as it happens
-5. Username aliases: d, dan, danny, daniel, dreev, dreeves
-6. Linkify URLs in the note field so you can void a promise and link to the real one.
-7. Date parser preprocessor, given urtext:
- - _by_dec5 -> _by_dec_5
- - _by_(.*)tmw -> _by_$1tomorrow
- - change dashes and underscores and slashes to spaces
- - run it through sherlock
-8. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
-https://www.postgresql.org/docs/9.1/static/pgtrgm.html
-9. Spec: How To Best Use Commits.to (uttering "I will", etc)
-10. Kinda slick thing I'd like to do with sorting:
-Sort first by slope of the penalty function, ie, the most urgent promise is the one that's draining your reliability the fastest, not necessarily the promise most overdue.
-Or maybe better/easier: sort by amount of time till next Schelling fence.
-Except if you just passed a Schelling fence, that's when your score is dropping very fast.
-11. Redirect to canonicalized version of URL. For example, promises are case sensitive but all case variations map to the originally created promise. So if you creat alice.commits.to/aBc and then surf to alice.commits.to/ABC it should 301-redirect to alice.commits.to/aBc
-12. Treat a dash as an uppercase underscore.
+2. Username aliases: d, dan, danny, daniel, dreev, dreeves
+3. For pending promises, sort by absolute distance to nearest Schelling fence. When nothing is overdue, this is the same as sorting by due date. Things due sooner sort to the top. But when some things are overdue, the most urgent thing is the one where you're losing reliability the fastest or are about to start doing so. For example, if you're already a few days late on something then you're probably treating 1 week overdue as the new deadline. If you have something else that just passed the 24-hour overdue mark, that's more urgent.
+sortval(p) := 
+min over the 7 schelling fences, s, of abs(s-now)
+  + 100_yrs or something for anything marked 100% done
+  (but what if it's marked partially done?)
 
-Another example of why slashes suck:
-http://stephen.commits.to/
+4. Redirect to canonical version of URL. For example, promises are case sensitive but all case variations map to the originally created promise. So if you create alice.commits.to/aBc and then surf to alice.commits.to/ABC it should 301-redirect to alice.commits.to/aBc
+
+3. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
+https://www.postgresql.org/docs/9.1/static/pgtrgm.html
+
+
+9. Spec: How To Best Use Commits.to (uttering "I will", etc)
 
 Pitch: Commits.to lets you give more informative ETAs
 
@@ -35,7 +28,7 @@ The original deadline is the most focal but if you miss it and your reliability 
 
 
 debating with philip:
-i’m also horribly personally offended by your abuse of the whole “i will” system! (not really, it’s generally an awesome sign when one builds something that people use in ways you didn’t anticipate :)) i mean, there’s supposed to be a strict one-to-one correspondence between literal utterances of “i will” and logging of a commitment. that’s what makes the reliability score reflect something meaningful in the real world. it’s the fraction of times that you follow through when you say you’ll do something. when it’s just part of your own to-do system then it’s hard to say what that reliability number actually means. in fact, in your system, what is commits.to giving you that, say, beeminder+todoist wouldn’t?
+i'm also horribly personally offended by your abuse of the whole “i will” system! (not really, it’s generally an awesome sign when one builds something that people use in ways you didn’t anticipate :)) i mean, there’s supposed to be a strict one-to-one correspondence between literal utterances of “i will” and logging of a commitment. that’s what makes the reliability score reflect something meaningful in the real world. it’s the fraction of times that you follow through when you say you’ll do something. when it’s just part of your own to-do system then it’s hard to say what that reliability number actually means. in fact, in your system, what is commits.to giving you that, say, beeminder+todoist wouldn’t?
 
 
 
@@ -56,42 +49,6 @@ For that to work, we don't need to assume anything about the kinds of things Ali
 FAQ3: Can I use this as a general to-do list?
 
 ANS3: No, it's just for tracking explicit commitments you've made.
-
-
-# For Later: Keying On The Full Urtext
-
-Even if we later support multiple domains I'm now thinking that we can still just key on urtext. 
-So the following would all be entirely distinct promises:
-
-* `alice.commits.to/foo_by_tue`
-* `alice.promises.to/foo_by_tue`
-* `alice.commits.to/foo_by_tuesday`
-* `alice.promises.to/foo_by_tuesday`
-
-Of course right now promises.to redirects to commits.to so the domain part is moot. There's only one domain. And I don't think it's worth designing for the multiple domain case. With promises.to redirecting, the app can treat commits.to as the only domain there is.
-
-Even with username aliases I think we just treat the full URL as the unique promise identifier (maybe with the ".commits.to" stripped out) depending on how we might want to handle multiple domains in the future).
-
-
-Current database fields:
-
-* `id`: alice/foo_by_tmw [user+'/'+path]
-* `urtext`: foo_by_tmw [technically path]
-* `slug`: foo [not used for anything]
-* `note`: blah blah
-* `tini`: timestamp
-* `tdue`: timestamp
-* `tfin`: timestamp
-* `xfin`: real
-* `firm`: bool
-* `void`: bool
-* `clix`: int
-* `bmid`: null
-* `userId`: ID
-* `createdAt`: timestamp
-* `updatedAt`: timestamp
-* `what`: "foo with spaces"
-* `cred`: real (cached)
 
 -->
 
@@ -412,8 +369,7 @@ app.use(function(req, resp, next) {
 The fundamental object in the commits.to app is of course the promise, aka the commitment.
 The following fields comprise a Promise object:
 
-* `urtext`: full [original text](https://www.google.com/search?q=urtext) (URL) the user typed to create the promise
-* `urlx`: primary key, the canonicalized URL, with the ".commits.to" removed
+* `urtext`: full [original text](https://www.google.com/search?q=urtext) (URL) the user typed to create the promise, also the primary key
 * `user`: who's making the promise, parsed as the subdomain in the URL
 * `note`: optional additional notes or context for the promise
 * `tini`: unixtime that the promise was made
@@ -430,7 +386,6 @@ The following fields comprise a Promise object:
 For example:
 
 * `urtext` = "bob.commits.to/Foo_the_bar_by_noon_tomorrow"
-* `urlx` = "bob/Foo_the_bar_by_noon_tomorrow"
 * `user` = "bob"
 * `note` = "promised in slack discussion about such-and-such"
 * `tini` = [unixtime of first GET request of the promise's URL]
@@ -442,11 +397,39 @@ For example:
 * `clix` = 0
 * `bmid` = 4f9dd9fd86f22478d3000007
 
-For the `urlx` field, as long as there's only one domain (as there is currently, since promises.to just redirects all URLs to the commits.to equivalent) it doesn't matter whether we strip the ".commits.to" out of the URL.
-Whether we'd want to do that in the case of multiple domains depends on whether we'd want to treat, e.g., "bob.commits.to/foo" and "bob.promises.to/foo" as distinct promises.
-If there's never a need to strip the ".commits.to" then `urlx` and `urtext` would be identical and we wouldn't need two separate fields for them.
-In this spec we'll mostly assume that's the case and refer simply to the URL as the unique identifier for a promise.
-How the variants are stored is an implementation detail.
+<!--
+Current database fields:
+
+* `id`: alice/foo_by_tmw [user+'/'+path]
+* `urtext`: foo_by_tmw [technically path]
+* `slug`: foo [not used for anything]
+* `note`: blah blah
+* `tini`: timestamp
+* `tdue`: timestamp
+* `tfin`: timestamp
+* `xfin`: real
+* `firm`: bool
+* `void`: bool
+* `clix`: int
+* `bmid`: null
+* `userId`: ID
+* `createdAt`: timestamp
+* `updatedAt`: timestamp
+* `what`: "foo with spaces"
+* `cred`: real (cached)
+-->
+
+Currently we have two domains &mdash; commits.to and promises.to &mdash; and the latter simply redirects to the former.
+It's possible that in the future we'll want 
+"bob.commits.to/foo" and "bob.promises.to/foo"
+to be distinct promises.
+If not, we may want to canonicalize a promise's key to strip out the domain.
+We could also choose to treat URLs as case-insensitive and store a canonicalized lowercase version.
+We could even choose to treat "foo-bar" and "foo_bar" as aliases to the same underlying promise.
+If we support username aliases, we could want aliases to canonicalize, e.g., "bobby.commits.to/foo" would redirect to "bob.commits.to/foo".
+
+But currently we're assuming there will be no canonicalization of anything and all those questions are moot.
+In this spec we treat the original urtext as the primary key and refer to it interchangeably with the promise's URL as the unique identifier for a promise.
 
 Here are some other ideas for fields, that we can worry about as the project evolves:
 
@@ -754,7 +737,7 @@ Just view the html for that button here to see how that's constructed.
 (Source:
 [StackOverflow answer](https://stackoverflow.com/questions/10488831/link-to-add-to-google-calendar).)
 For the event text, use the part of the URL after "commits.to/".
-For the the event details: the whole URL.
+For the event details: the whole URL.
 And for both the start and end date of the calendar event: the promise's deadline.
 No Calendar API is needed that way &mdash; just construct the link and if the user is logged in to Google it will create the calendar entry when they click it and confirm.
 
@@ -905,23 +888,9 @@ Even Later:
 
 ## For Later: Humanized Promise Names From URLs
 
-I don't actually like these, just brainstorming:
-
-1. **Magic spaces**:
-   Whichever non-alphanumeric character is most common in the URL, that's
-   what's treated as a space
-2. **Less magical version**:
-   A non-alphanumeric character must follow "alice.commits.to/" and that
-   character is taken as the ersatz space. Eg:
-   `alice.commits.to/_start_her_promises_with_underscores`
-3. **Zero magic**:
-   Never tamper with the description as written in the URL at all.
-4. **Overzealous spaces**:
-   Treat both dashes and underscores as spaces.
-
-For the MVP we definitely just want to use the descriptions in the URL as given.
+For the MVP we just want to use the descriptions in the URL as given.
 At most we can apply a `humanize()` function to them when displaying the promise on the page that could, for example, replace underscores with spaces.
-Or try to be smart and turn "do-the-thing" into "do the thing" but also display the slug "do_things_1-3" as "do things 1-3" and not "do things 1 3".
+Or try to be smart and turn "do-the-thing" into "do the thing" but also display "do_things_1-3" as "do things 1-3" and not "do things 1 3".
 It's a can of worms so for the MVP we should pick something very simple and only do it in the display logic.
 
 
@@ -939,7 +908,7 @@ If they were promises then you'd need to manually mark them as fulfilled or not.
 Beeminder (plus the embarrassment of having your reliability percentage drop
 when a deadline passes) would suffice to make sure you remember to do that.
 
-Again, this is moot for now while we work on the URL-as-UI version.
+Again, this is moot while we work on the URL-as-UI version.
 
 
 ## For Later: Security and Privacy
