@@ -7,8 +7,6 @@ min over the 7 schelling fences, s, of abs(s-now)
   + 100_yrs or something for anything marked 100% done
   (but what if it's marked partially done?)
 
-4. Redirect to canonical version of URL. For example, promises are case sensitive but all case variations map to the originally created promise. So if you create alice.commits.to/aBc and then surf to alice.commits.to/ABC it should 301-redirect to alice.commits.to/aBc
-
 3. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
 https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 
@@ -829,17 +827,22 @@ The commits.to app's interactions with Beeminder (via Beeminder API calls) are a
 ## For Later: Public Changelog
 
 I think this is the most elegant and flexible solution to prevent cheating.
-You can change anything at any time but you have to publicly justify each change and it's all permanently displayed on the promise's page.
+You can change anything at any time but you have to publicly justify each change and it's all permanently displayed on the promise's page as an audit log.
 
 For example:
 
 * 2017-10-31: due date changed from 11/14 to 11/30 with comment "the original promise URL didn't specify a date and defaulted to a week out but the end of the month is what I had in mind"
+* 2017-11-01: creation date changed from 10/31 to 10/30 with comment "the promise was made verbally the previous day"
+* 2017-11-28: completion date changed from null to 11/28 (promise marked complete)
+* 2017-11-28: completion date changed from 11/28 to null with comment "accidentally marked this complete too soon!"
+* 2017-11-29: the void field changed from false to true with comment "just kidding, the lawyers say we can't do this"
 
 Some people will do things like "giving myself an extra day because my cat got sick" which completely defeats the point of the whole system (even for entirely unimpeachable excuses it defeats the point, unless you explicitly make the deadline conditional in the first place) but by having to make those justifications publicly you can see when someone is doing that and discount their supposed reliability percentage accordingly.
 I mean, people can cheat and game this in a million ways anyway so no restrictions we try to impose will ever really solve this kind of problem.
 
-(An alternative we were hashing out before was allowing you to edit the due date exactly once in case the system initially parsed it wrong or whatever.
-I think we'll be in a better position to make these kinds of design decisions after seeing more real-world usage. And I'm all for being super opinionated about things like not letting you edit deadlines.)
+(An alternative we were hashing out before was allowing you to edit the due date exactly once in case the system initially parsed it wrong, or you just didn't specify a deadline in the URL.
+I'm all for being super opinionated about things like not letting you edit deadlines but the public append-only changelog idea seems most general and flexible.
+In the meantime we can voluntarily log changes in the note field.)
 
 
 ## For Later: Future Discounting
