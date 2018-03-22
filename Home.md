@@ -1,6 +1,6 @@
 <!-- Scratch notes for dreev:
 1. I don't like the magic of title-case-ifying
-2. Username aliases: d, dan, danny, daniel, dreev, dreeves
+2. Username aliases: d, dan, danny, dreev, dreeves; taken: daniel
 
 ## For Later: Fancy Sorting
 
@@ -14,18 +14,10 @@ sortval(p) :=
 min over the 7 schelling fences, s, of abs(s-now)
   + 100 years for anything marked done
 
-
-
-9. Spec: How To Best Use Commits.to (uttering "I will", etc)
-
-Pitch: Commits.to lets you give more informative ETAs
-
-I finally sent the yearly beemail yesterday! It was multiple days late and my dreev.commits.to reliability took a hit but I'm still at 99.8%. I continue to adore commits.to! I realized yesterday that the late penalty function brilliantly (if I do say so myself) harnesses the Schelling fences idea: 
-(http://blog.beeminder.com/schelling)
-The original deadline is the most focal but if you miss it and your reliability only gradually decays then you're on a one-more-hour/day/week-won't-matter slippery slope. The solution is to give the late penalty a discontinuous [first] derivative. (Point is, the penalty function is continuous but there are kinks in it.) It's still the case that you always lose reliability points second-by-second but you have sudden drops in reliability for missing each focal amount of lateness. Being within 60 seconds of the deadline is noticeably better than being 61 seconds late. And similarly for the 1 hour, 1 day, 1 week, 1 month, and 1 year lateness thresholds.
-
-
 -->
+
+
+<!-- Pitch/Tagline: Commits.to lets you give more informative ETAs -->
 
 # The I-Will System: Functional Specification
 
@@ -587,9 +579,11 @@ Approaching but never reaching zero just means you'll always get some epsilon of
 The third constraint is for beehavioral-economic reasons.
 We don't want you to feel like, once you've missed the deadline, that another
 hour or day or week won't matter.
+That's a slippery slope to never finishing ever.
 So the second-order discontinuities work like this:
 If you miss the nominal deadline your credit drops to 99.999% within seconds.
 The next sudden drop is at the 1-minute mark.
+Being within 60 seconds of the deadline is noticeably better than being 61 seconds late.
 After that you can still get 99.9% credit if you're less than an hour
 late.
 And if you miss that, you can still get 99% credit if you're less than a
@@ -598,6 +592,17 @@ At 24 hours the credit drops again to 90%, etc.
 A minute, an hour, a day, a week, a month, all the way up to the one-year anniversary of the deadline.
 If you hit that then you still get 10% credit.
 After that it drops pretty quickly to 1% and asymptotically approaches 0%, without ever reaching it.
+
+In short, we're taking advantage of the following 
+[Schelling Fences](http://blog.beeminder.com/schelling "Beeminder blog post introducing the Scott Alexander's idea of a Schelling Fence"):
+
+1. The deadline itself
+2. One minute late
+3. One hour late
+4. One day (24 hours) late
+5. One week late
+6. One month (365.25/12 days) late
+7. One year late
 
 
 <a name="computing-statistics"></a>
@@ -969,7 +974,7 @@ So maybe `verb` would make sense as one of the promise data structure fields in 
 
 ## FAQ
 
-### Q: Is it fair that my reliability seems lower only because I commit to harder things? Or: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
+### Is it fair that my reliability seems lower only because I commit to harder things? Or: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
 
 The rule I use is that if I utter "I will" or "I'll" or "I'm going to" then I must log a commitment. 
 It doesn't matter how trivial. 
