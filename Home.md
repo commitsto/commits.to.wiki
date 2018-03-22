@@ -1,52 +1,29 @@
 <!-- Scratch notes for dreev:
 1. I don't like the magic of title-case-ifying
 2. Username aliases: d, dan, danny, daniel, dreev, dreeves
-3. For pending promises, sort by absolute distance to nearest Schelling fence. When nothing is overdue, this is the same as sorting by due date. Things due sooner sort to the top. But when some things are overdue, the most urgent thing is the one where you're losing reliability the fastest or are about to start doing so. For example, if you're already a few days late on something then you're probably treating 1 week overdue as the new deadline. If you have something else that just passed the 24-hour overdue mark, that's more urgent.
+
+## For Later: Fancy Sorting
+
+For pending promises, sort by absolute distance to nearest Schelling fence. 
+When nothing is overdue, this is the same as sorting by due date. 
+Things due sooner sort to the top. 
+But when some things are overdue, the most urgent thing is the one where you're losing reliability the fastest or are about to start doing so. 
+For example, if you're already a few days late on something then you're probably treating 1 week overdue as the new deadline. 
+If you have something else that just passed the 24-hour overdue mark, that's more urgent.
 sortval(p) := 
 min over the 7 schelling fences, s, of abs(s-now)
-  + 100_yrs or something for anything marked 100% done
-  (but what if it's marked partially done?)
+  + 100 years for anything marked done
 
-3. Spec: Similar/Related Promises where on every promise page we link to the 3 promises with the most similar URLs.
-https://www.postgresql.org/docs/9.1/static/pgtrgm.html
 
 
 9. Spec: How To Best Use Commits.to (uttering "I will", etc)
 
 Pitch: Commits.to lets you give more informative ETAs
 
-It was really bugging me that my future-tense statements could sometimes be falsehoods. 
-Like "I'll let you know how it goes" and then I forget to. 
-So I started building this elaborate system so that instead of making a potentially false statement about what I'll do I can instead, impeccably truthfully and more informatively, always give an exact probability that I'll do the thing. 
-My current reliability for doing what I say is 99.8%.
-
 I finally sent the yearly beemail yesterday! It was multiple days late and my dreev.commits.to reliability took a hit but I'm still at 99.8%. I continue to adore commits.to! I realized yesterday that the late penalty function brilliantly (if I do say so myself) harnesses the Schelling fences idea: 
 (http://blog.beeminder.com/schelling)
 The original deadline is the most focal but if you miss it and your reliability only gradually decays then you're on a one-more-hour/day/week-won't-matter slippery slope. The solution is to give the late penalty a discontinuous [first] derivative. (Point is, the penalty function is continuous but there are kinks in it.) It's still the case that you always lose reliability points second-by-second but you have sudden drops in reliability for missing each focal amount of lateness. Being within 60 seconds of the deadline is noticeably better than being 61 seconds late. And similarly for the 1 hour, 1 day, 1 week, 1 month, and 1 year lateness thresholds.
 
-
-debating with philip:
-i'm also horribly personally offended by your abuse of the whole “i will” system! (not really, it’s generally an awesome sign when one builds something that people use in ways you didn’t anticipate :)) i mean, there’s supposed to be a strict one-to-one correspondence between literal utterances of “i will” and logging of a commitment. that’s what makes the reliability score reflect something meaningful in the real world. it’s the fraction of times that you follow through when you say you’ll do something. when it’s just part of your own to-do system then it’s hard to say what that reliability number actually means. in fact, in your system, what is commits.to giving you that, say, beeminder+todoist wouldn’t?
-
-
-
-FAQ1: Is it fair that my reliability seems lower only because I commit to harder things? Alt: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
-
-ANS1: The rule I use is that if I utter "I will" or "I'll" or "I'm going to" then I must log a commitment. It doesn't matter how trivial. The only thing the reliability score is meant to measure is "of the times you say you'll do something, what fraction of the time do you do it?". If you make sure to only say you'll do easy things and get a 100%, that's perfectly allowed. If you want to get yourself to do more hard things, you probably want to use Beeminder. Commits.to is just about ensuring that your words match your actions. If you do that purely by adjusting your words, that's still a win. But you may find that commits.to is a powerful commitment device too, once you have a reliability score you're invested in.
-
-Maybe it still feels like apples and oranges if you commit to very different things than someone else. But the important comparison isn't between different people. It's from the perspective of the person you're committing to right now, to compare with your commitments in the past. When Alice tells Bob, "I will do the thing", Bob can see, empirically, how much he can count on Alice for the thing.
-
-FAQ2: Can I create commitments to myself? Maybe even make this my to-do list?
-
-ANS2: We're not the boss of you, but it's a bad idea. It gives you too much flexibility to shape your reliability score beyond its meaning for the people you're making "I will" statements to. When Bob sees a commitment URL from Alice, her reliability should tell him "of all commitments like this that she's made to people, how often does she follow through?" If it's combined with self-commitments, it's not really telling him that. 
-
-It's not just about goosing your numbers with easy commitments. Probably you're more likely to flake out on commitments made only to yourself. So including those underestimates your reliability when committing to others.
-
-For that to work, we don't need to assume anything about the kinds of things Alice commits to, just that she's consistent in ... TODO
-
-FAQ3: Can I use this as a general to-do list?
-
-ANS3: No, it's just for tracking explicit commitments you've made.
 
 -->
 
@@ -55,19 +32,22 @@ ANS3: No, it's just for tracking explicit commitments you've made.
 ## Preamble
 
 Can you hear yourself casually saying to a coworker,
-"I'll see if I can reproduce that bug"?
+“I'll see if I can reproduce that bug”?
 Or to a friend,
-"I'll let you know if I can make it to the show"
+“I'll let you know if I can make it to the show”
 or
-"I'll send you the photos"?
+“I'll send you the photos”?
 And can you see yourself flaking out and failing to follow through on those things?
 
-Here's our solution to that problem!
-(We'll assume your name is Alice and your coworker or friend is Bob.)
+It was really bugging me that my future-tense statements could sometimes be falsehoods. 
+So I started building this system so that instead of making a potentially false statement about what I'll do I can instead, impeccably truthfully and more informatively, always give an exact probability that I'll do the thing. 
+My current reliability for doing what I say is 99.74%.
+
+Here's how it works in practice, assuming your name is Alice and your coworker or friend is Bob.
 Any time you make any
-"<a href="http://blog.beeminder.com/will">I will</a>"
+“<a href="http://blog.beeminder.com/will">I will</a>”
 statement, let's say
-"I'll send you my edits tomorrow",
+“I'll send you my edits tomorrow”,
 you type a URL like so:
 
 ```
@@ -80,9 +60,8 @@ The system lets you mark the promise completed and keeps track of your reliabili
 
 (We have both the "commits.to" and "promises.to" domain names with the latter redirecting to the former currently.)
 
-My goal with this project is to have a way to say I'll do something in a way that friends and colleagues can have 99.97% faith in.
-Which is my actual reliability as of writing this, from having done this manually since the summer of 2017.
-I've tracked my promises in
+My goal with this project is to have a way to say I'll do something in a way that friends and colleagues can have, say, 99.97% faith in.
+I started doing this manually on 2017 July 27, tracking my promises in 
 a spreadsheet
 and
 [on Beeminder](https://www.beeminder.com/d/will).
@@ -822,6 +801,7 @@ The commits.to app's interactions with Beeminder (via Beeminder API calls) are a
 * Blue: deadline in less than 72 hours
 * Green: deadline in more than 72 hours
 
+<!-- TODO: move to main -->
 
 <a name="for-later-public-changelog"></a>
 ## For Later: Public Changelog
@@ -963,6 +943,14 @@ What if the user could somehow add 301-redirects willy-nilly?
 Then you could change URLs without breaking links.
 
 
+## For Later: Similar/Related Promises 
+
+On every promise page we can link to the 3 promises with the most similar URLs.
+PostgreSQL has 
+[built in functions](https://www.postgresql.org/docs/9.1/static/pgtrgm.html "Functions and operators for determining the similarity of ASCII alphanumeric text based on trigram matching")
+for this.
+
+
 ## For Posterity: Domain Name Ideas
 
 * dreev.es/will/ (for anyone who has a domain for their own name)
@@ -978,3 +966,35 @@ we currently have "promises.to" and "commits.to" which are pretty synonomous but
 Like "promising" is one thing but if it's alice.intends.to (not that we have that domain) then maybe it doesn't fully count against you if you don't actually do it.
 Also if we made this work for people's personal domain names, like dreev.es/will, then we could have arbitrary verbs &mdash; dreev.es/might, etc.
 So maybe `verb` would make sense as one of the promise data structure fields in the future?
+
+## FAQ
+
+### Q: Is it fair that my reliability seems lower only because I commit to harder things? Or: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
+
+The rule I use is that if I utter "I will" or "I'll" or "I'm going to" then I must log a commitment. 
+It doesn't matter how trivial. 
+The only thing the reliability score is meant to measure is "of the times you say you'll do something, what fraction of the time do you do it?". 
+If you make sure to only say you'll do easy things and get a 100%, that's perfectly allowed. 
+If you want to get yourself to do more hard things, you probably want to use Beeminder. 
+Commits.to is just about ensuring that your words match your actions. 
+If you do that purely by adjusting your words, that's still a win. 
+But you may find that commits.to is a powerful commitment device too, once you have a reliability score you're invested in.
+
+Maybe it still feels like apples and oranges if you commit to very different things than someone else. 
+But the important comparison isn't between different people. 
+It's from the perspective of the person you're committing to right now, to compare with your commitments in the past. 
+When Alice tells Bob, "I will do the thing", Bob can see, empirically, how much he can count on Alice for the thing.
+
+### Can I create commitments to myself? Maybe even make this my to-do list?
+
+We're not the boss of you, but it's a bad idea. 
+It gives you too much flexibility to shape your reliability score beyond its meaning for the people you're making "I will" statements to. 
+When Bob sees a commitment URL from Alice, her reliability should tell him "of all commitments like this that she's made to people, how often does she follow through?" 
+If it's combined with self-commitments, it's not really telling him that. 
+
+It's not just about goosing your numbers with easy commitments. 
+Probably you're more likely to flake out on commitments made only to yourself. 
+So by including those you underestimate your reliability when committing to others.
+
+So, no, Commits.to is not a to-do list.
+It's just for tracking explicit commitments you've made.
