@@ -705,6 +705,19 @@ Especially cool is how it will tick down in real time when one of your deadlines
 (We recommend React for having numbers like that always updated in real time.)
 
 
+<a name="for-later-color-coding"></a>
+## Color-coding
+
+Taking inspiration from Beeminder:
+
+* Gray: completed promises
+* Hot pink or showing flames or something cute: overdue promises
+* Red: deadline in less than 24 hours
+* Orange: deadline in less than 48 hours
+* Blue: deadline in less than 72 hours
+* Green: deadline in more than 72 hours
+
+
 <a name="calendar-integration"></a>
 ## Calendar Integration
 
@@ -795,18 +808,6 @@ The commits.to app's interactions with Beeminder (via Beeminder API calls) are a
 5. [LATER] When a promise is voided maybe also delete the datapoint in Beeminder
 5. [LATER] Create the initial Beeminder goal when a user signs up for commits.to
 
-
-<a name="for-later-color-coding"></a>
-## For Later: Color-coding
-
-* Gray: completed promises
-* Hot pink or showing flames or something cute: overdue promises
-* Red: deadline in less than 24 hours
-* Orange: deadline in less than 48 hours
-* Blue: deadline in less than 72 hours
-* Green: deadline in more than 72 hours
-
-<!-- TODO: move to main -->
 
 <a name="for-later-public-changelog"></a>
 ## For Later: Public Changelog
