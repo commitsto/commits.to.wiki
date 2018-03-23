@@ -351,7 +351,7 @@ For example:
 * `firm` = false
 * `void` = false
 * `clix` = 0
-* `bmid` = 4f9dd9fd86f22478d3000007
+* `bmid` = 4f9dd9fd86f22478d3007007
 
 <!--
 Current database fields:
@@ -359,20 +359,20 @@ Current database fields:
 * `id`: alice/foo_by_tmw [user+'/'+path]
 * `urtext`: foo_by_tmw [technically path]
 * `slug`: foo [not used for anything]
-* `note`: blah blah
-* `tini`: timestamp
-* `tdue`: timestamp
-* `tfin`: timestamp
-* `xfin`: real
-* `firm`: bool
-* `void`: bool
-* `clix`: int
-* `bmid`: null
-* `userId`: ID
+* `note`: blah blah [SAME]
+* `tini`: timestamp [SAME]
+* `tdue`: timestamp [SAME]
+* `tfin`: timestamp [SAME]
+* `xfin`: real [not used]
+* `firm`: bool [not used]
+* `void`: bool [SAME]
+* `clix`: int [SAME]
+* `bmid`: null [not used]
+* `userId`: ID [used instead of "user"]
 * `createdAt`: timestamp
 * `updatedAt`: timestamp
-* `what`: "foo with spaces"
-* `cred`: real (cached)
+* `what`: "foo with spaces" [should be computed as humanize(urtext)]
+* `cred`: real [cached]
 -->
 
 Currently we have two domains &mdash; commits.to and promises.to &mdash; and the latter simply redirects to the former.
@@ -679,7 +679,7 @@ But when some things are overdue, the most urgent is the one where you're losing
 For example, if you're already a few days late on something then you're probably treating 1 week overdue as the new deadline. 
 If you have something else that just passed the 24-hour overdue mark, that's more urgent.
 
-Here's the code to implement it:
+Here's the code to implement it, again assuming a `now()` function that gives the current unixtime in seconds:
 
 ```javascript
 const SIH = 3600        // seconds in an hour
