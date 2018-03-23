@@ -689,25 +689,26 @@ const DIY = 365.25      // days in a year
 const SIM = SID*DIY/12  // seconds in a month
 const SIY = SID*DIY     // seconds in a year
 
-// Given deadline, return abs distance in seconds to nearest Schelling fence.
+// Given current time and deadline, return abs distance in seconds to nearest
+// Schelling fence.
 // If deadline is null then return 0 so lack of due date sorts to the top.
-function scheldist(td) {
-  if (td === null) { return 0 }
-  const overdue = now() - td
+function scheldist(t, d) {
+  if (d === null) { return 0 }
   return Math.min(
-    Math.abs(overdue),         // difference betw now & deadline
-    Math.abs(overdue - 60),    // difference betw now & 1 minute late
-    Math.abs(overdue - SIH),   // difference betw now & 1 hour late
-    Math.abs(overdue - SID),   // difference betw now & 1 day late
-    Math.abs(overdue - SIW),   // difference betw now & 1 week late
-    Math.abs(overdue - SIM),   // difference betw now & 1 month late
-    Math.abs(overdue - SIY),   // difference betw now & 1 year late
+    Math.abs(t - d),         // abs difference betw now & deadline
+    Math.abs(t - d - 60),    // abs difference betw now & 1 minute late
+    Math.abs(t - d - SIH),   // abs difference betw now & 1 hour late
+    Math.abs(t - d - SID),   // abs difference betw now & 1 day late
+    Math.abs(t - d - SIW),   // abs difference betw now & 1 week late
+    Math.abs(t - d - SIM),   // abs difference betw now & 1 month late
+    Math.abs(t - d - SIY),   // abs difference betw now & 1 year late
   )
 }
 
 function promiseGallerySort(a, b) {
   if (a.tfin === null && b.tfin === null) {  // sort by decreasing urgency
-    return sheldist(a.tdue) - sheldist(b.tdue)
+    const t = now()
+    return sheldist(t, a.tdue) - sheldist(t, b.tdue)
     // Or the nice simple thing to do would be to always sort in plain old
     // due date order like so:
     // return a.tdue - b.tdue
