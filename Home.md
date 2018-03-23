@@ -36,12 +36,12 @@ alice.commits.to/send_bob_edits_by_tomorrow_5pm
 ```
 
 As in, you literally type that, on the fly, directly to Bob, manually, when you're making the commitment to him.
-When you or Bob click that URL a promise is created in the commits.to app and a calendar entry is added to your calendar and ideally a datapoint is sent to Beeminder.
+When you or Bob click that URL a promise is created in the commits.to app and an entry is added to your calendar and ideally a datapoint is sent to Beeminder.
 The system lets you mark the promise completed and keeps track of your reliability &mdash; the fraction of promises you keep! &mdash; and shows it off to anyone who follows an alice.commits.to link.
 
 (We have both the "commits.to" and "promises.to" domain names with the latter redirecting to the former currently.)
 
-My goal with this project is to have a way to say I'll do something in a way that friends and colleagues can have, say, 99.97% faith in.
+My goal with this project is to have a way to say I'll do something in a way that friends and colleagues can have, hopefully, ninety-nine point something percent faith in.
 I started doing this manually on 2017 July 27, tracking my promises in 
 a spreadsheet
 and
@@ -58,7 +58,7 @@ I'm excited for this to be something anyone can use!
 <a name="overview"></a>
 ## Overview
 
-You create a promise by constructing a URL (URL as UI!) and you mark a promise complete by surfing to that URL and checking a box or clicking a button.
+You create a promise by constructing a URL &mdash; URL as UI! &mdash; and you mark a promise complete by surfing to that URL and checking a box or clicking a button.
 By counting up how many promises were made and how many were marked completed (and applying a fancy late penalty function) we show a real-time reliability percentage for each user.
 
 We've first deployed something that works for ourselves as the simplest possible CRUD app.
@@ -85,8 +85,9 @@ Here's a walk-through of what needs to happen for a generic example of Jo promis
 8. (We're eager to add
 [Beeminder Integration](#for-later-beeminder-integration)
 but will wait on that till we have user logins)
-8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates, and maybe the color changes
-9. If you go to just `jo.commits.to` or `jo.promises.to` you see Jo's overall reliability score and a list of all her promises, sorted by due date
+8. Nothing else special happens when a promise is marked fulfilled other than the reliability percentage updates and [the color changes](#color-coding)
+9. If you go to just `jo.commits.to` or `jo.promises.to` you see Jo's overall reliability score and a list of all her promises, 
+[sorted by urgency/recency]("#sorting-of-promises-in-the-users-gallery")
 
 
 <a name="creation-on-get"></a>
@@ -698,7 +699,7 @@ Especially cool is how it will tick down in real time when one of your deadlines
 (We recommend React for having numbers like that always updated in real time.)
 
 
-<a name="for-later-color-coding"></a>
+<a name="color-coding"></a>
 ## Color-coding
 
 Taking inspiration from Beeminder:
@@ -711,6 +712,7 @@ Taking inspiration from Beeminder:
 * Green: deadline in more than 72 hours
 
 
+<a name="sorting-of-promises-in-the-users-gallery"></a>
 ## Sorting of Promises in the User's Gallery
 
 We refer to the page shown at alice.commits.to as Alice's gallery because it shows the list of all her promises.
