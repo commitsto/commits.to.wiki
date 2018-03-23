@@ -724,7 +724,7 @@ function promiseGallerySort(a, b) {
   if (a.tfin === null) {  // only promise a is incomplete so sort it first
     return -1 
   }
-  if (b.tfin === null) {  // only promise b is incomplete so sort if first
+  if (b.tfin === null) {  // only promise b is incomplete so sort it first
     return 1 
   }
   return b.tfin - a.tfin  // sort by decreasing completion date
