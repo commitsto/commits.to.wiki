@@ -110,12 +110,10 @@ As for possible abuse as we scale up, that's a bridge we'll cross when we get to
 
 ### Allowed URL Format
 
-If you want to skip all the philosophizing and hand-wringing, the upshot is that the characters you can and can't use in a promise URL are like so:
+If you want to skip all the philosophizing and justifying, the upshot is that the characters you can and can't use in a promise URL are like so:
 
-**YES**: `a-z` `A-Z` `0-9` `-` `_`  
-**OKFINE**: `:`  
-**AVOID**: `/` `.` `@` `?`  
-**NO**: `#` `%` (*all other characters*)  
+**YES**: `a-z` `A-Z` `0-9` `-` `_` `:`  
+**NO**: `/` `.` `@` `?` `#` `%` (*all other characters*)  
 
 And the very long version is like this.
 From seeing non-nerd confusion so far, we're viewing every possible simplification to the URL rules to be net positive.
@@ -131,7 +129,7 @@ Here be dragons, cans of worms, rabbitholes, and minefields.
 
 With "allow anything" off the table, the way to be as simple as possible is to have the shortest possible list of allowed characters.
 For usability, choice equals friction.
-In observing real-world usage with a non-technical user, we've witnessed uncertainty about the URL format prevent them from creating promises.
+We've witnessed uncertainty about the URL format prevent a non-technical user from creating promises.
 A list of allowed characters that feels natural to nerds can feel arbitrary and bewildering to non-nerds.
 Even people who are fine with the interface of typing URLs to create promises. 
 Typing the URL just feels more stressful when they can't predict if they're doing it right.
@@ -144,7 +142,7 @@ By rejecting as many other special characters as possible, we train users to sti
 E.g., `bob.commits.to/do-the-thing-by-5-30pm`.
 Or to be ridiculously extreme, `bob.commits.to/DoTheThingBy530pm`.
 Each additional special character we allow is more thinking required of a new user to type a URL.
-But we're not targetting that extreme yet.)
+But we're not targetting that extreme.)
 
 Without further ado, here are the exact rules for the URL format.
 
@@ -154,13 +152,13 @@ No hyphens, even though those are common in subdomains.
 And no dots, i.e., no sub-subdomains.
 And no other characters that might technically be allowed in domain names.
 
-For the part of the URL after the domain name (ok, after the slash after the domain name &mdash; turns out that slash isn't necessarily obvious to non-technical users), the following is the full list of possible characters, whether we currently allow them, and what the considerations are.
+For the part of the URL after the domain name (ok, after the slash after the domain name &mdash; turns out that slash isn't necessarily obvious to non-technical users), the following is the full list of possible characters, whether we allow them, and what the considerations are.
 
 1. Lower case ASCII letters (a-z) are obviously always allowed.
 
-2. Upper case ASCII letters (A-Z) are allowed, and case is preserved so you can create alice.commits.to/aBc but all variants like alice.commits.to/abc and alice.commits.to/ABC will redirect to the original alice.commits.to/aBc.
+2. Upper case ASCII letters (A-Z) are allowed, and commits.to is fully case-sensitive so alice.commits.to/aBc and alice.commits.to/abc and alice.commits.to/ABC are all distinct promises.
 
-3. Digits (0-9) are always allowed. 
+3. Digits (0-9) are allowed. 
 And unlike for usernames, there's no restriction that the path start with a letter.
 It's even allowed to use nothing but numbers (please don't actually do that).
 
@@ -168,15 +166,14 @@ It's even allowed to use nothing but numbers (please don't actually do that).
 
 5. Dashes (`-`) are allowed.
 
-6. Slashes (`/`) are currently allowed but deprecated.
-(Please avoid!)
+6. Slashes (`/`) are no longer allowed!
 There are currently hundreds of existing promises with slashes because our original implementation assumed due dates in the URL would be prefixed with `/by/`.
 But slashes seem to cause problems because people, and maybe bots, when they see something like `bob.commits.to/foo/by/soon` will sometimes try hitting `bob.commits.to/foo/by` and `bob.commits.to/foo`.
 I've seen that happen often when giving out commits.to links publicly.
 A related problem is that it's not obvious that URLs like `alice.commits.to/reply_to_bob/by/5pm` and `alice.commits.to/reply_to_bob/by/4pm` are treated as entirely distinct.
 Change those to `alice.commits.to/reply_to_bob_by_5pm` and `alice.commits.to/reply_to_bob_by_4pm` and it's more clear that the system won't try to do any magic to treat those as referring to the same underlying promise.
 
-7. Colons (`:`) are currently allowed but we're debating this.
+7. Colons (`:`) are allowed.
 There are currently a handful of existing promises with colons.
 They're useful enough for specifying times of day that it's hard to argue against them on mere principle, nor do they seem to cause any practical problems.
 Though ironically they're one of the characters you might least expect to be allowed in a URL since they have special meaning for specifying a custom port when appended to the domain portion of the URL.
@@ -190,15 +187,15 @@ with client-side javascript and passing it to the server, which will be nice to 
 Currently if you use a hash in a promise URL, we silently fail: 
 The first occurrence of `#` and everything after it will be dropped from the URL the server sees.
 
-9. Question marks (`?`) are currently allowed but definitely deprecated.
+9. Question marks (`?`) are no longer allowed!
 No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
 Anything after the first question mark is technically the query string.
 (Another important problem with question marks: since our route matching doesn't see anything after the first question mark, all other characters that would normally be rejected will sneak through if they come anywhere after a question mark.)
 
-10. Ats (`@`) are currently allowed because there's one existing promise that uses one but it would be nice to reject these.
+10. Ats (`@`) are no longer allowed!
 
-11. Dots (`.`) are not allowed (UPDATE: allowed but deprecated; please don't use!).
-It's handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
+11. Dots (`.`) are no longer allowed!
+It's especially handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
 
 12. Percents (`%`) are not allowed.
 If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
@@ -260,7 +257,7 @@ But just kidding, I just added this for completeness.)
 
 ### Legacy Migration For URLs with Slashes
 
-Slashes are the only controversial case above, due to the 279 legacy URLs that currently use them.
+Slashes are the only controversial case above, due to the 232 non-voided legacy URLs that currently use them.
 Here's what we're going to do:
 If a URL contains a slash, it will 404, but also in that case it will display a huge "Did You Mean" with a big link to the deslashed version of the URL.
 
