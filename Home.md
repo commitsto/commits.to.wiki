@@ -3,37 +3,12 @@
 2. Username aliases: d, dan, danny, dreev, dreeves; taken: daniel
 3. TODO: xfin move to for-later
 
-## For Later: Fancy Sorting
-
-We refer to the page shown at alice.commits.to as Alice's gallery because it shows a sorted list of all her promises.
-All incomplete promises (no `tfin` set) sort to the top.
-Among incomplete promises we sort by least absolute distance to the nearest 
-[Schelling fence](#schelling-fences).
-Among complete promises we sort by decreasing completion date, `tfin`.
-
-Sorting by least absolute distance to nearest Schelling fence means sorting by decreasing urgency, which is similar to sorting by due date.
-In fact, if nothing is overdue then it's the same
-
-For pending promises, sort by absolute distance to nearest Schelling fence. 
-When nothing is overdue, this is the same as sorting by due date. 
-Things due sooner sort to the top. 
-But when some things are overdue, the most urgent thing is the one where you're losing reliability the fastest or are about to start doing so. 
-For example, if you're already a few days late on something then you're probably treating 1 week overdue as the new deadline. 
-If you have something else that just passed the 24-hour overdue mark, that's more urgent.
-sortval(p) := 
-min over the 7 schelling fences, s, of abs(s-now)
-  + 100 years for anything marked done
-
 -->
 
 
 <!-- Pitch/Tagline: Commits.to lets you give more informative ETAs -->
 
 # The I-Will System: Functional Specification
-
-<!-- TODO move section on sorting -->
-
-
 
 ## Preamble
 
@@ -736,6 +711,71 @@ Taking inspiration from Beeminder:
 * Green: deadline in more than 72 hours
 
 
+## Sorting of Promises in the User's Gallery
+
+We refer to the page shown at alice.commits.to as Alice's gallery because it shows the list of all her promises.
+
+We sort them as follows.
+All incomplete promises (no `tfin` set) sort to the top.
+Among incomplete promises we sort by urgency, to be defined momentarily.
+Among complete promises we sort by decreasing completion date, `tfin`.
+So you see the most urgent things first, and then completed promises, starting with the most recently completed.
+
+The obvious way to sort by urgency is simply amount of time till the deadline.
+For overdue promises that's a negative number so the most overdue promise would sort to the very top.
+
+But just for fun, and maybe because it's useful, we'll use a more sophisticated definition of urgency.
+Namely, we'll sort by least absolute distance to the nearest 
+[Schelling fence](#schelling-fences).
+If nothing is overdue then it's the same as the obvious definition of urgency, since the due date will in fact be the nearest Schelling fence.
+But when some things are overdue, the most urgent is the one where you're losing reliability the fastest or are about to start doing so. 
+For example, if you're already a few days late on something then you're probably treating 1 week overdue as the new deadline. 
+If you have something else that just passed the 24-hour overdue mark, that's more urgent.
+
+Here's the code to implement it:
+
+```javascript
+const SIH = 3600        // seconds in an hour
+const SID = 86400       // seconds in a day
+const SIW = SID*7       // seconds in a week
+const DIY = 365.25      // days in a year
+const SIM = SID*DIY/12  // seconds in a month
+const SIY = SID*DIY     // seconds in a year
+
+// Given deadline, return abs distance in seconds to nearest Schelling fence.
+// If deadline is null then return 0 so lack of due date sorts to the top.
+function scheldist(td) {
+  if (td === null) { return 0 }
+  const overdue = now() - td
+  return Math.min(
+    Math.abs(overdue),         // difference betw now & deadline
+    Math.abs(overdue - 60),    // difference betw now & 1 minute late
+    Math.abs(overdue - SIH),   // difference betw now & 1 hour late
+    Math.abs(overdue - SID),   // difference betw now & 1 day late
+    Math.abs(overdue - SIW),   // difference betw now & 1 week late
+    Math.abs(overdue - SIM),   // difference betw now & 1 month late
+    Math.abs(overdue - SIY),   // difference betw now & 1 year late
+  )
+}
+
+function promiseGallerySort(a, b) {
+  if (a.tfin === null && b.tfin === null) {  // sort by decreasing urgency
+    return sheldist(a.tdue) - sheldist(b.tdue)
+    // Or the nice simple thing to do would be to always sort in plain old
+    // due date order like so:
+    // return a.tdue - b.tdue
+  }
+  if (a.tfin === null) {  // only promise a is incomplete so sort it first
+    return -1 
+  }
+  if (b.tfin === null) {  // only promise b is incomplete so sort if first
+    return 1 
+  }
+  return b.tfin - a.tfin  // sort by decreasing completion date
+}
+```
+
+
 <a name="calendar-integration"></a>
 ## Calendar Integration
 
@@ -893,7 +933,7 @@ Even Later:
 2. Display name, e.g., "Alice" as opposed to username "alice"
 
 
-## For Later: Humanized Promise Names From URLs
+## For Later: Humanized Promise Names from URLs
 
 For the MVP we just want to use the descriptions in the URL as given.
 At most we can apply a `humanize()` function to them when displaying the promise on the page that could, for example, replace underscores with spaces.
@@ -993,7 +1033,7 @@ So maybe `verb` would make sense as one of the promise data structure fields in 
 
 ## FAQ
 
-### Is it fair that my reliability seems lower only because I commit to harder things? Or: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
+#### Is it fair that my reliability seems lower only because I commit to harder things? Or: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
 
 The rule I use is that if I utter "I will" or "I'll" or "I'm going to" then I must log a commitment. 
 It doesn't matter how trivial. 
@@ -1009,7 +1049,7 @@ But the important comparison isn't between different people.
 It's from the perspective of the person you're committing to right now, to compare with your commitments in the past. 
 When Alice tells Bob, "I will do the thing", Bob can see, empirically, how much he can count on Alice for the thing.
 
-### Can I create commitments to myself? Maybe even make this my to-do list?
+#### Can I create commitments to myself? Maybe even make this my to-do list?
 
 We're not the boss of you, but it's a bad idea. 
 It gives you too much flexibility to shape your reliability score beyond its meaning for the people you're making "I will" statements to. 
