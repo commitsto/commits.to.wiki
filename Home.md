@@ -543,13 +543,17 @@ After that it drops pretty quickly to 1% and asymptotically approaches 0%, witho
 In short, we're taking advantage of the following 
 [Schelling Fences](http://blog.beeminder.com/schelling "Beeminder blog post introducing the Scott Alexander's idea of a Schelling Fence"):
 
-1. The deadline itself &rArr; 100% credit
-2. One minute late &rArr; 99.999% credit
-3. One hour late &rArr; 99.9% credit
-4. One day (24 hours) late &rArr; 99% credit
-5. One week late &rArr; 90% credit
-6. One month (365.25/12 days) late &rArr; 50% credit
-7. One year late &rArr; 10% credit
+1. The deadline itself                            &rArr; 100% credit
+2. The deadline + 1 minute                        &rArr; 99.999% credit
+3. The deadline + 1 hour                          &rArr; 99.9% credit
+4. The deadline + 1 day (24 hours)                &rArr; 99% credit
+5. The deadline + 1 week                          &rArr; 90% credit
+6. The deadline + 1 month (365.25/12 = 30.4 days) &rArr; 50% credit
+7. The deadline + 1 year                          &rArr; 10% credit
+
+(What about the fact that "1 month late" is commonly understood to be the same day of the month the next month and "1 year later" typically means the same calendar date the next year, regardless of leap years?
+Too bad, the late penalty function is complicated enough without having it depend on things like the calendar month of the deadline!
+And no one cares anyway &mdash; just go by what the late penalty function tells you.)
 
 
 <a name="computing-statistics"></a>
@@ -689,19 +693,23 @@ const DIY = 365.25      // days in a year
 const SIM = SID*DIY/12  // seconds in a month
 const SIY = SID*DIY     // seconds in a year
 
-// Given current time and deadline, return abs distance in seconds to nearest
-// Schelling fence.
-// If deadline is null then return 0 so lack of due date sorts to the top.
-function scheldist(t, d) {
-  if (d === null) { return 0 }
+// Given time t and a promise p, return the absolute distance in seconds 
+// between t and the promise's Schelling fence nearest to t.
+// If the deadline is null then return tini minus t, so lack of deadline sorts
+// to the top and, among those, ties are broken so that promises created 
+// earlier appear first. (And if promises with no deadlines have creation dates
+// in the future for some reason, those may in fact sort later. That's probably
+// (a) reasonable (b) almost always moot.)
+function scheldist(t, p) {
+  if (p.tdue === null) { return p.tini - t }
   return Math.min(
-    Math.abs(t - d),         // abs difference betw now & deadline
-    Math.abs(t - d - 60),    // abs difference betw now & 1 minute late
-    Math.abs(t - d - SIH),   // abs difference betw now & 1 hour late
-    Math.abs(t - d - SID),   // abs difference betw now & 1 day late
-    Math.abs(t - d - SIW),   // abs difference betw now & 1 week late
-    Math.abs(t - d - SIM),   // abs difference betw now & 1 month late
-    Math.abs(t - d - SIY),   // abs difference betw now & 1 year late
+    Math.abs(t - p.tdue),         // abs difference betw now & deadline
+    Math.abs(t - p.tdue - 60),    // abs difference betw now & 1 minute late
+    Math.abs(t - p.tdue - SIH),   // abs difference betw now & 1 hour late
+    Math.abs(t - p.tdue - SID),   // abs difference betw now & 1 day late
+    Math.abs(t - p.tdue - SIW),   // abs difference betw now & 1 week late
+    Math.abs(t - p.tdue - SIM),   // abs difference betw now & 1 month late
+    Math.abs(t - p.tdue - SIY),   // abs difference betw now & 1 year late
   )
 }
 
