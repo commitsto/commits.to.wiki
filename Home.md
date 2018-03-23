@@ -1,7 +1,6 @@
 <!-- Scratch notes for dreev:
 1. I don't like the magic of title-case-ifying
 2. Username aliases: d, dan, danny, dreev, dreeves; taken: daniel
-3. TODO: xfin move to for-later
 
 -->
 
@@ -333,8 +332,7 @@ The following fields comprise a Promise object:
 * `note`: optional additional notes or context for the promise
 * `tini`: unixtime that the promise was made
 * `tdue`: unixtime that the promise is due, aka the deadline
-* `tfin`: unixtime that the promise was (fractionally) fulfilled (even if 0%)
-* `xfin`: fraction fulfilled, default null to indicate still pending
+* `tfin`: unixtime that the promise was fulfilled 
 * (`firm`: true when the due date is confirmed and can't be edited again )
 * `void`: true if the promise became unfulfillable or moot
 * `clix`: number of clicks a promise has gotten
@@ -350,7 +348,6 @@ For example:
 * `tini` = [unixtime of first GET request of the promise's URL]
 * `tdue` = [what "noon tomorrow" parsed to at time tini]
 * `tfin` = [unixtime that the user marked the promise as fulfilled]
-* `xfin` = 0.5 [imagine the user decided to deem it half fulfilled]
 * `firm` = false
 * `void` = false
 * `clix` = 0
@@ -396,22 +393,33 @@ Here are some other ideas for fields, that we can worry about as the project evo
 for justifying things like changes to the due date
 * Whether the promise was created by the actual user (if they were logged in and were the first to click on it) or by another logged-in user or by someone not logged in
 * Information about the client (browser, geoIP, etc) that originally created the promise
+* The original created-at date of the Promise object, regardless of what the user may set `tini` to for the actual date the promise was made
+* An updated-at date
+* Cached values like the last computed credit remaining for a promise
 
 
 <a name="marking-promises-fulfilled"></a>
 ## Marking Promises Fulfilled
 
-There are two ways to do this &mdash; basic and advanced.
-
-In both cases the underlying fields are the same
-(see "[Promise Data Structure](#promise-data-structure)").
-And again, no logins or restrictions at all.
 Anyone hitting a promise's URL can edit anything any time.
+There are no logins or restrictions at all in the MVP.
+When you visit a promise's URL you see an HTML form based on the 
+[Promise data structure](#promise-data-structure)"):
 
-(Exceptions: The `user` and URL fields won't be editable because they uniquely identify the promise and we don't want to have to validate uniqueness when submitting the form.
-See "[For Later: Changing URLs](#for-later-changing-urls)".)
+* `urtext`, i.e., the URL is **not editable**
+* `user` is shown at the top of the page with a 
+[reliability score](#users-overall-reliability) &mdash; **not editable**
+* `note` **is editable**
+* `tini` defaults to the time of the [first GET request](#creation-on-get) and **is editable**
+* `tdue` defaults to what was parsed from the URL and **is editable**
+* `tfin` defaults to blank and **is editable**
+* `void` defaults to false and **is editable**
+* `clix` is shown at the bottom of the page &mdash; **not editable**
 
-In both basic and advanced mode the user can edit the `tdue` field to pick any date/time as the deadline.
+The `user` and URL fields aren't editable because they uniquely identify the promise and we don't want to have to validate uniqueness when submitting the form.
+See "[For Later: Changing URLs](#for-later-changing-urls)".
+The number of clicks, `clix`, is automatically incremented.
+
 Initially the due date is determined by parsing the URL
 (see "[Parsing Dates and Promise Uniqueness](#parsing-dates-and-promise-uniqueness)")
 but the user has free rein to change it.
@@ -419,64 +427,8 @@ Yes, it defeats the point if you can keep changing the deadline but for the MVP,
 We have ideas for later for how to further discourage cheating
 (see "[For Later: Public Changelog](#for-later-public-changelog)").
 
-### Basic
-
-Besides editing the due date, all the user gets in basic mode is a checkbox to mark the promise complete.
-Checking the box sets `tfin` to now and `xfin` to 1.
-Unchecking the box sets `tfin` and `xfin` both back to null.
-
-### Advanced
-
-In advanced mode the user can edit all of the following fields:
-
-* `note`
-* `void`
-* `tini` (initially the timestamp of the [first GET request](#creation-on-get))
-* `tdue`
-* `tfin`
-* `xfin`
-
-In this case marking a promise (partially) fulfilled just means editing the `xfin` field and the `tfin` field to be non-null.
-Some combinations of `tfin` and `xfin` don't make sense so we'll consider each possibility:
-
-<blockquote>
-
-##### Case 1: `tfin` null, `xfin` null
-
-The promise is unfulfilled.
-This is the default state.
-
-##### Case 2: `tfin` specified, `xfin` null
-
-This combination doesn't make sense.
-We won't prohibit it but will show this on the page:
-
-> Error: Promise fulfilled at [`tfin`] but needs fraction fulfilled!
-
-We also won't worry about `tfin` possibly being in the future, although that's also weird.
-
-##### Case 3: `tfin` null, `0 <= xfin < 1`
-
-This is just the user treating `xfin` like a progress bar.
-"I haven't marked it done but I'm 75% of the way there!"
-If it's before the deadline then the `isPending()` function in
-"[Computing Statistics](#computing-statistics)"
-will count the promise as pending, meaning it won't count for or against your reliability score.
-If it's after the deadline then we optimistically assume you'll complete it in the next instant and show your remaining credit accordingly.
-(Again, see "[Computing Statistics](#computing-statistics)".)
-
-##### Case 4: `tfin` null, `xfin` 1
-
-Another combination that doesn't make sense.
-If you're 100% done then there must be a date that that happened.
-So show this on the page:
-
-> Warning: Promise marked done but needs completion date!
-
-In
-"[Computing Statistics](#computing-statistics)"
-this is treated optimistically as if the promise will be completed in the next instant.
-</blockquote>
+As a shortcut, instead of the user filling in `tfin`, they can instead click a button to mark the promise complete, which simply sets `tfin` equal to the current timestamp.
+If it were a checkbox instead of a button, then unchecking it would set `tfin` back to null.
 
 
 <!-- <br>&nbsp;<br> -->
@@ -498,6 +450,7 @@ First, what should happen if alice says
 Answer: Promises are keyed only on the URL so those are entirely distinct promises.
 (This is pretty obvious now but was less so when we were using URLs like `alice.commits.to/send_the_report/by/thu`.)
 Which also means that if she uses exactly the same URL both weeks, the second time it will still resolve to the original promise, even if it's marked completed.
+Also pretty obvious in retrospect despite a ton of early hand-wringing.
 
 In practice it seems to be easy to make an unlimited number of unique names for promises and if there is a collision it's perfectly clear to the user why and what to do about it.
 Namely, make up a new URL!
@@ -590,13 +543,13 @@ After that it drops pretty quickly to 1% and asymptotically approaches 0%, witho
 In short, we're taking advantage of the following 
 [Schelling Fences](http://blog.beeminder.com/schelling "Beeminder blog post introducing the Scott Alexander's idea of a Schelling Fence"):
 
-1. The deadline itself
-2. One minute late
-3. One hour late
-4. One day (24 hours) late
-5. One week late
-6. One month (365.25/12 days) late
-7. One year late
+1. The deadline itself &rArr; 100% credit
+2. One minute late &rArr; 99.999% credit
+3. One hour late &rArr; 99.9% credit
+4. One day (24 hours) late &rArr; 99% credit
+5. One week late &rArr; 90% credit
+6. One month (365.25/12 days) late &rArr; 50% credit
+7. One year late &rArr; 10% credit
 
 
 <a name="computing-statistics"></a>
@@ -616,8 +569,7 @@ The relevant fields
 (see "[Promise Data Structure](#promise-data-structure)")
 are:
 
-* `xfin` &mdash; a promise's fulfilled fraction, between 0 and 1, default 0
-* `tfin` &mdash; when the promise was (fractionally) fulfilled
+* `tfin` &mdash; when the promise was fulfilled
 * `tdue` &mdash; promise's deadline
 
 And we'll assume we can get the current unixtime in seconds with a `now()` function.
@@ -629,7 +581,7 @@ Here we optimistically assume that any promise you're late on you're going to fu
 |---------------------|
 | In Javascript you get current unixtime in seconds with `Date.now()/1000` (just `Date.now()` returns it in milliseconds). |
 
-For a specific promise, displayed prominently at the promise's URL, we compute the optimistic late penalty (fraction of credit lost so far by being late) and max credit (`xfin` minus the late penalty so far) as follows.
+For a specific promise, displayed prominently at the promise's URL, we compute the optimistic late penalty (fraction of credit lost so far by being late) and max credit (1 minus the late penalty so far) as follows.
 First a handy function to compute the most possible credit (least late penalty) a promise will get, expressed as a fraction in (0,1]:
 
 ```javascript
@@ -644,19 +596,12 @@ function rosycredit(p) {
 And then the key numbers to show in the UI:
 
 ```javascript
+maxcred = rosycredit(p)     // show as "#{maxcred*100}%" in the UI
 latepen = 1 - rosycredit(p) // show as "#{latepen*100}%" in the UI
-maxcred = (xfin === null ? 1 : xfin) * (1 - latepen) // also show as percent
 ```
 
-The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `xfin` or `tfin` change.
+The late penalty and max credit will change in real time for a pending promise that's past its deadline, and will update instantly when `tfin` changes.
 
-See "[Marking Promises Fulfilled](#marking-promises-fulfilled)"
-for handling the cases that `xfin` is specified but not `tfin` or vice versa, but the above code is robust to that and just always shows the most optimistic numbers.
-
-(To be clear, if, say, `xfin` is 50% and `tfin` is 2017-10-31 that isn't meant like a progress meter &mdash; "promise is 50% complete as of the 31st" &mdash; though the user could manually treat it that way.
-The idea is to treat the promise as being as done as it's going to get on Oct 31 and the credit you're getting is 50% of what you'd normally get.
-No optimism about an `xfin` of 50%, only an `xfin` that's null.
-So you multiply that 50% by whatever the credit function says based on how much after the due date Oct 31 is and that's your max credit.)
 
 ### User's Overall Reliability
 
@@ -664,9 +609,9 @@ For the overall reliability score for a user, we assume unfulfilled promises tha
 We call those pending promises, where there's still time to get full credit:
 
 ```javascript
-// A promise p is pending if it's pre-deadline and not marked totally done
+// A promise p is pending if it's pre-deadline and not marked done
 function isPending(p) {
-  return (p.tdue === null || now() < p.tdue) && p.xfin !== 1
+  return (p.tdue === null || now() < p.tdue) && p.tfin === null
 }
 ```
 
@@ -680,7 +625,7 @@ let denominator = 0
 user.promises.forEach(p => {
   if (isPending(p)) { pending++ }
   else {
-    numerator += (p.xfin === null ? 1 : p.xfin) * rosycredit(p)
+    numerator += rosycredit(p)
     denominator += 1
   }
 })
@@ -842,7 +787,7 @@ The simple version of the integration just has the user committing to making som
 The advanced version has the beemind their total number of successes, where fractional successes count fractionally.
 
 Specifically, the date on the Beeminder datapoint is the promise's completion date, if non-null, otherwise the deadline, `tdue` (even though it's in the future). 
-And the value of the Beeminder datapoint is the fulfilled fraction, `xfin` (initially zero).
+And the value of the Beeminder datapoint is initially zero, and, when fulfilled, is 1 minus the late penalty.
 As in the simple version, the datapoint's comment should just contain the promise's URL.
 Or something like "Auto-added by commits.to at 12:34pm -- " and then the URL.
 (It's nice to use the timezone the user has set in Beeminder &mdash; available in the User resource in the Beeminder API &mdash; when showing a time of day.)
@@ -921,6 +866,108 @@ Easy peasy.
 (Note that 6% per year may take a long time to be perceptible.
 We could also try 36% per year &mdash; the basis of Beeminder's 
 [Exquisitely Fair Pre-Pay Discounts](https://blog.beeminder.com/fair/ "Not to be confused with blog.beeminder.com/faire").)
+
+
+## For Later: Partial Fulfillment
+
+This was part of the original spec but it seems to never be needed in practice so we've demoted it to this "for later" section to be revisited if there's demand for it.
+
+In the above spec, we assume a promise is fully fulfilled if the `tfin` date is non-null.
+Partial fulfillment means generalizing that so that `tfin` gives the date that the promise was fractionally fulfilled, even if that fraction is 0%, and `xfin` gives the actual fraction.
+If `xfin` is always 1 whenever `tfin` is non-null and 0 otherwise, then we have the special case that is what's spec'd above.
+In other words, the `tfin` field in the Promise object is replaced with two fields:
+
+* `tfin`: unixtime that the promise was (fractionally) fulfilled (even if 0%)
+* `xfin`: fraction fulfilled, default null to indicate still pending
+
+For example, if the user deemed a promise half fulfilled then they'd set `xfin = 0.5`.
+
+To handle this, we need the following generalizations:
+
+1. In "[Marking Promises Fulfilled](#marking-promises-fulfilled)", the shortcut where you click a button to mark a promise fulfilled, in addition to setting `tfin` to now, sets `xfin` to 1.
+If it's a box you can check and uncheck then unchecking it sets `xfin` back to null.
+
+2. Also `xfin` would be an editable field in the HTML form for a promise, settable to anything from 0% to 100%, or null.
+Some combinations of `tfin` and `xfin` don't make sense so we'll consider each possibility:
+<blockquote>
+
+##### Case 1: `tfin` null, `xfin` null
+
+The promise is unfulfilled.
+This is the default state.
+
+##### Case 2: `tfin` specified, `xfin` null
+
+This combination doesn't make sense.
+We won't prohibit it but will show this on the page:
+
+> Error: Promise fulfilled at [`tfin`] but needs fraction fulfilled!
+
+We also won't worry about `tfin` possibly being in the future, although that's also weird.
+
+##### Case 3: `tfin` null, `0 <= xfin < 1`
+
+This is just the user treating `xfin` like a progress bar.
+"I haven't marked it done but I'm 75% of the way there!"
+If it's before the deadline then the `isPending()` function in
+"[Computing Statistics](#computing-statistics)"
+will count the promise as pending, meaning it won't count for or against your reliability score.
+If it's after the deadline then we optimistically assume you'll complete it in the next instant and show your remaining credit accordingly.
+(Again, see "[Computing Statistics](#computing-statistics)".)
+
+##### Case 4: `tfin` null, `xfin` 1
+
+Another combination that doesn't make sense.
+If you're 100% done then there must be a date that that happened.
+So show this on the page:
+
+> Warning: Promise marked done but needs completion date!
+
+In
+"[Computing Statistics](#computing-statistics)"
+this is treated optimistically as if the promise will be completed in the next instant.
+</blockquote>
+
+3. In "[Computing Statistics](#computing-statistics)", the max credit is `xfin` minus the late penalty so far instead of just 1 minus the late penalty so far.
+Specifically:
+```javascript
+latepen = 1 - rosycredit(p) // show as "#{latepen*100}%" in the UI
+maxcred = (xfin === null ? 1 : xfin) * (1 - latepen) // also show as percent
+```
+The above code, including the `rosycredit()` function, is robust to all the crazy combinations of `tfin` and `xfin` discussed in #2 and just always shows the most optimistic numbers.
+
+(To be clear, if, say, `xfin` is 50% and `tfin` is 2017-10-31 that isn't meant like a progress meter &mdash; "promise is 50% complete as of the 31st" &mdash; though the user could manually treat it that way.
+The idea is to treat the promise as being as done as it's going to get on Oct 31 and the credit you're getting is 50% of what you'd normally get.
+No optimism about an `xfin` of 50%, only an `xfin` that's null.
+So you multiply that 50% by whatever the credit function says based on how much after the due date Oct 31 is and that's your max credit.)
+
+
+4. For every mention of `tfin` changing, this generalizes to "`tfin` or `xfin` changing".
+
+5. The `isPending()` function changes to:
+```javascript
+// A promise p is pending if it's pre-deadline and not marked totally done
+function isPending(p) {
+  return (p.tdue === null || now() < p.tdue) && p.xfin !== 1
+}
+```
+
+6. The brute force algorithm for iterating through a user's promises to compute their overall score changes to:
+```javascript
+let pending = 0
+let numerator = 0
+let denominator = 0
+user.promises.forEach(p => {
+  if (isPending(p)) { pending++ }
+  else {
+    numerator += (p.xfin === null ? 1 : p.xfin) * rosycredit(p)
+    denominator += 1
+  }
+})
+```
+
+7. In "[Beeminder Integration](#for-later-beeminder-integration)",
+the datapoint value is `xfin` minus the late penalty instead of 1 minus the late penalty.
 
 
 ## For Later: Account Settings
