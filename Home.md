@@ -1,8 +1,18 @@
 <!-- Scratch notes for dreev:
 1. I don't like the magic of title-case-ifying
 2. Username aliases: d, dan, danny, dreev, dreeves; taken: daniel
+3. TODO: xfin move to for-later
 
 ## For Later: Fancy Sorting
+
+We refer to the page shown at alice.commits.to as Alice's gallery because it shows a sorted list of all her promises.
+All incomplete promises (no `tfin` set) sort to the top.
+Among incomplete promises we sort by least absolute distance to the nearest 
+[Schelling fence](#schelling-fences).
+Among complete promises we sort by decreasing completion date, `tfin`.
+
+Sorting by least absolute distance to nearest Schelling fence means sorting by decreasing urgency, which is similar to sorting by due date.
+In fact, if nothing is overdue then it's the same
 
 For pending promises, sort by absolute distance to nearest Schelling fence. 
 When nothing is overdue, this is the same as sorting by due date. 
@@ -20,6 +30,10 @@ min over the 7 schelling fences, s, of abs(s-now)
 <!-- Pitch/Tagline: Commits.to lets you give more informative ETAs -->
 
 # The I-Will System: Functional Specification
+
+<!-- TODO move section on sorting -->
+
+
 
 ## Preamble
 
@@ -568,13 +582,16 @@ for how to actually use this in the app or read on for more on why we like this 
 
 There are a few key constraints on the shape of this function:
 
-1. Strict monotonicity
-2. Asymptotically approaches zero
-3. Sudden drops at a minute/hour/day/week/month/year late
+#### 1. Strict monotonicity
 
 Being strictly monotone means that you always see your reliability score visibly ticking down second by second whenever you have an overdue promise.
 
+#### 2. Asymptotically approaches zero
+
 Approaching but never reaching zero just means you'll always get some epsilon of credit for fulfilling a promise no matter how late you are.
+
+<a name="schelling-fences"></a>
+#### 3. Sudden drops at Schelling fences
 
 The third constraint is for beehavioral-economic reasons.
 We don't want you to feel like, once you've missed the deadline, that another
@@ -592,6 +609,7 @@ At 24 hours the credit drops again to 90%, etc.
 A minute, an hour, a day, a week, a month, all the way up to the one-year anniversary of the deadline.
 If you hit that then you still get 10% credit.
 After that it drops pretty quickly to 1% and asymptotically approaches 0%, without ever reaching it.
+
 
 In short, we're taking advantage of the following 
 [Schelling Fences](http://blog.beeminder.com/schelling "Beeminder blog post introducing the Scott Alexander's idea of a Schelling Fence"):
