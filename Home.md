@@ -232,9 +232,7 @@ Same but also make legacy redirects for all existing promises with slashes, and 
 Combo of UNDERBUS and LEGACYALL.
 Reject slashes and create legacy redirects on a case by case basis for URLs that are actually out in the wild (a small fraction of them) and that turn out to be embarrassing to have be broken (if we're lucky not more than a handful, and presumably decreasing over time as we care less about more and more ancient links).
 * [SLASHBLIND]
-Only match up to the first slash.
-(This is how we originally spec'd the app.)
-We'd still parse the stuff after the first slash for setting the default due date upon promise creation, it would just be optional advisory-only info, kind of like how query strings are often used to track referrers and stuff.
+Moved below.
 * [PREFIXY]
 More radical: 
 Any new URL that is a prefix of an existing URL redirects to the existing URL.
@@ -253,19 +251,42 @@ Or maybe it will grow on me...
 Least radical: Just accept that slashes are an allowed character in promise URLs and sometimes that will mean rogue promises will get created but we need robust solutions for rogue promises anyway.
 ("I for one welcome our new slash overlords."
 But just kidding, I just added this for completeness.)
+
+Arguments from Slack for ultrarestrictiveness and slashlessness in particular:
+
+1. bots and humans try dropping stuff after slashes, like going up a directory. this would be a feature in the case of your folders idea but is bad in the status quo.
+2. A related problem is that it's not obvious that URLs like alice.commits.to/reply_to_bob/by/5pm and alice.commits.to/reply_to_bob/by/4pm are treated as entirely distinct. Change those to alice.commits.to/reply_to_bob_by_5pm and alice.commits.to/reply_to_bob_by_4pm and it's more clear that the system won't try to do any magic to treat those as referring to the same underlying promise.
+3. From seeing non-nerd confusion so far, we're viewing every possible simplification to the URL rules to be net positive. ... We've witnessed uncertainty about the URL format prevent a non-technical user from creating promises. A list of allowed characters that feels natural to nerds can feel arbitrary and bewildering to non-nerds. Even people who are fine with the interface of typing URLs to create promises. Typing the URL just feels more stressful when they can't predict if they're doing it right.
+4. There are several characters (hashes, question marks, percents) that cause problems and that we don't have a good way to  consistently reject. By rejecting as many other special characters as possible, we train users to stick to the basics and minimize the chances that they'll stumble on a URL with a character that will break things.
+
+recap of arguments for ultrarestrictive character set:
+1. solves almost all crawler problems
+2. makes clearer that the whole URL is the unique identifier
+3. some restrictions are necessary (hashes) or hideous/confusing to not have (percent-encoded stuff) and given that we have any restrictions it's simpler to be ultrarestrictive
+
 -->
 
 ### Legacy Migration For URLs with Slashes
 
 Slashes are the only controversial case above, due to the 232 non-voided legacy URLs that currently use them.
-Here's what we're going to do:
-If a URL contains a slash, it will 404, but also in that case it will display a huge "Did You Mean" with a big link to the deslashed version of the URL.
+We currently have a few candidates for what to do about them.
 
-The algorithm for deslashing is like so:
+#### Option 0: Throw Slashes Under the Bus
+
+The longer we go without using slashes in new promises the more reasonable it may be to just let the ancient slashy URLs break.
+We'd just convert the existing URLs in the database using the following deslashing algorithm:
+
 Find the first dash or underscore in the urtext and call it `sep`.
-I.e., `sep==='-'` or `sep==='_'`.
-(One dumb special case: if the urtext starts with `schedule-k_tax_thing` then set `sep` to be an underscore.)
+I.e., `sep==='-'` or `sep==='_'` (default: underscore).
+(And one dumb special case: if the urtext starts with `schedule-k_tax_thing` then set `sep` to be an underscore.)
 Now simply globally replace slashes in the urtext with `sep`.
+
+This option would be more palatable if we could add manual custom redirects for certain legacy slashy URLs on a case-by-case basis.
+
+#### Option 1: "Did You Mean...?"
+
+If a URL contains a slash, it will 404, but also in that case it will display a huge "Did You Mean" with a link to the deslashed version of the URL.
+See Option 0 for the deslashing algorithm.
 
 The migration plan is then as follows:
 
@@ -276,11 +297,48 @@ We'll manually clean those up.
 3. Include logic in the 404 rendering to add the "Did You Mean" if the urtext contains a slash 
 *but no other special character such as dots or question marks*.
 With the deslashing algorithm as a function, we can just run it on the fly on the URL the user requested to dynamically generate the link to the deslashed version.
+(Open question: If actual hyperlinks yield too many rogue promises then we could show the did-you-mean URL without linkifying it.
+I predict this won't be necessary.)
 4. After the "Did You Mean" link, add: "(Our URL format changed! Slashes are no longer valid. Please update your bookmarks and get with the program!)"
 
+#### Option 2: Slash Blindness
+
+Only match up to the first slash.
+(This is how we originally spec'd the app.)
+We'd still parse the urtext after the first slash for setting the default due date upon promise creation, it would just be optional advisory-only info, kind of like how query strings are often used to track referrers and stuff.
+
+For example, 
+`bob.commits.to/file_report/by_9pm` and 
+`bob.commits.to/file_report/by_tuesday` and in fact 
+`bob.commits.to/file_report/just_kidding_dont` 
+would all get canonicalized/redirected to `bob.commits.to/file_report`.
+
+That way when bots or humans URL-hack a URL with slashes &mdash; going up a directory, so to speak &mdash; it doesn't matter.
+Everything after the first slash is ignored (or used strictly to parse the default due date).
+
+The advantage of this option is having unambiguous syntax for due dates.
+This would normally be very in line with my design sense.
+But we're not willing to bite the bullet on fully unambiguous syntax, like `bob.commits.to/foo/by/2018-05-01_17:00` or something.
+We want to be able to say crazy human things like "in 2 hours" or "by tomorrow".
+And that's fine as long as it's clear to the user that the system is making a best guess that the user can then adjust.
+
+There are also the following disadvantages of the slash blindness option:
+
+1. The work to implement it and to add back all the complications of having the urtext not be the unique identifier for a promise.
+2. It makes it harder to avoid accidental URL collisions.
+3. It's less transparent to users what's going on.
+
+But another advantage of slash blindness is easy migration: 
+It would consist of manually dealing with the handful of collisions.
+I believe all such collisions currently can be resolved by deleting a rogue/voided promise.
+
+
+<br>&nbsp;<br>
 
 **Note on URL format**:
 We're waiting for the implementation and this section of the spec to match each other before accepting more beta users.
+
+<br>&nbsp;<br>
 
 <!--
 Little picture: Why does this error handling code not run when I surf to 
