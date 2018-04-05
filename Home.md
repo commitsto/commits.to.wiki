@@ -30,7 +30,7 @@ My current reliability for doing what I say is 99.74%.
 
 Here's how it works in practice, assuming your name is Alice and your coworker or friend is Bob.
 Any time you make any
-“<a href="http://blog.beeminder.com/will">I will</a>”
+“[I will](https://blog.beeminder.com/will/ "Beeminder blog post: The “I Will” System")”
 statement, let's say
 “I'll send you my edits tomorrow”,
 you type a URL like so:
