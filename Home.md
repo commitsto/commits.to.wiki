@@ -9,6 +9,11 @@
 
 # The I-Will System: Functional Specification
 
+*Discuss this spec on Slack
+([slack.commits.to](http://slack.commits.to "Invite link that should work for anyone"))
+or the commits.to category of the Beeminder forum
+([forum.beeminder.com/c/commitsto](http://forum.beeminder.com/c/commitsto "We're blithely assuming that anyone interested in Commits.to is a Beeminder user")).*
+
 ## Preamble
 
 Can you hear yourself casually saying to a coworker,
@@ -1226,35 +1231,3 @@ we currently have "promises.to" and "commits.to" which are pretty synonomous but
 Like "promising" is one thing but if it's alice.intends.to (not that we have that domain) then maybe it doesn't fully count against you if you don't actually do it.
 Also if we made this work for people's personal domain names, like dreev.es/will, then we could have arbitrary verbs &mdash; dreev.es/might, etc.
 So maybe `verb` would make sense as one of the promise data structure fields in the future?
-
-## FAQ
-
-#### Is it fair that my reliability seems lower only because I commit to harder things? Or: Is it fair to inflate your supposed reliability by only ever committing to easy things? 
-
-The rule I use is that if I utter "I will" or "I'll" or "I'm going to" then I must log a commitment. 
-It doesn't matter how trivial. 
-The only thing the reliability score is meant to measure is "of the times you say you'll do something, what fraction of the time do you do it?". 
-If you make sure to only say you'll do easy things and get a 100%, that's perfectly allowed. 
-If you want to get yourself to do more hard things, you probably want to use Beeminder. 
-Commits.to is just about ensuring that your words match your actions. 
-If you do that purely by adjusting your words, that's still a win. 
-But you may find that commits.to is a powerful commitment device too, once you have a reliability score you're invested in.
-
-Maybe it still feels like apples and oranges if you commit to very different things than someone else. 
-But the important comparison isn't between different people. 
-It's from the perspective of the person you're committing to right now, to compare with your commitments in the past. 
-When Alice tells Bob, "I will do the thing", Bob can see, empirically, how much he can count on Alice for the thing.
-
-#### Can I create commitments to myself? Maybe even make this my to-do list?
-
-We're not the boss of you, but it's a bad idea. 
-It gives you too much flexibility to shape your reliability score beyond its meaning for the people you're making "I will" statements to. 
-When Bob sees a commitment URL from Alice, her reliability should tell him "of all commitments like this that she's made to people, how often does she follow through?" 
-If it's combined with self-commitments, it's not really telling him that. 
-
-It's not just about goosing your numbers with easy commitments. 
-Probably you're more likely to flake out on commitments made only to yourself. 
-So by including those you underestimate your reliability when committing to others.
-
-So, no, Commits.to is not a to-do list.
-It's just for tracking explicit commitments you've made.
