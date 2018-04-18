@@ -117,8 +117,9 @@ As for possible abuse as we scale up, that's a bridge we'll cross when we get to
 
 If you want to skip all the philosophizing and justifying, the upshot is that the characters you can and can't use in a promise URL are like so:
 
-**YES**: `a-z` `A-Z` `0-9` `-` `_` `:`  
-**NO**: `/` `.` `@` `?` `#` `%` (*all other characters*)  
+**YES**: `a-z` `A-Z` `0-9` `-` `_`  
+**MAYBE**: `:` `$` `+` `!` `*` `@` `~`  
+**NO**: `/` `.` `?` `#` `%` (*all other characters*)  
 
 And the very long version is like this.
 From seeing non-nerd confusion so far, we're viewing every possible simplification to the URL rules to be net positive.
@@ -178,12 +179,21 @@ I've seen that happen often when giving out commits.to links publicly.
 A related problem is that it's not obvious that URLs like `alice.commits.to/reply_to_bob/by/5pm` and `alice.commits.to/reply_to_bob/by/4pm` are treated as entirely distinct.
 Change those to `alice.commits.to/reply_to_bob_by_5pm` and `alice.commits.to/reply_to_bob_by_4pm` and it's more clear that the system won't try to do any magic to treat those as referring to the same underlying promise.
 
-7. Colons (`:`) are allowed.
+7. Dots (`.`) are no longer allowed!
+It's especially handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
+
+8. Colons (`:`) are tentatively allowed.
 There are currently a handful of existing promises with colons.
 They're useful enough for specifying times of day that it's hard to argue against them on mere principle, nor do they seem to cause any practical problems.
 Though ironically they're one of the characters you might least expect to be allowed in a URL since they have special meaning for specifying a custom port when appended to the domain portion of the URL.
+An argument against them: in practice it has turned out to never be necessary to specify an off-the-hour deadline (like 5:30pm as opposed to 5pm or 6pm).
+Especially since you can fine-tune the deadline after the promise is created.
+So we're avoiding colons but on the lookout for use cases.
 
-8. Hashes (`#`) *ought* to be disallowed but this is technically hard!
+9. Dollar signs (`$`), pluses (`+`), exclamation marks (`!`), asterisks (`*`), tildes (`~`), and at-signs (`@`) are tentatively allowed.
+We're avoiding them until we decide but not ruling them out.
+
+10. Hashes (`#`) *ought* to be disallowed but this is technically hard!
 Normally URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server.
 So we don't have an easy way to reject them.
 There's a way to solve this &mdash;
@@ -192,15 +202,10 @@ with client-side javascript and passing it to the server, which will be nice to 
 Currently if you use a hash in a promise URL, we silently fail: 
 The first occurrence of `#` and everything after it will be dropped from the URL the server sees.
 
-9. Question marks (`?`) are no longer allowed!
+11. Question marks (`?`) are no longer allowed!
 No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
 Anything after the first question mark is technically the query string.
 (Another important problem with question marks: since our route matching doesn't see anything after the first question mark, all other characters that would normally be rejected will sneak through if they come anywhere after a question mark.)
-
-10. Ats (`@`) are no longer allowed!
-
-11. Dots (`.`) are no longer allowed!
-It's especially handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
 
 12. Percents (`%`) are not allowed.
 If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
@@ -210,8 +215,8 @@ Whatever other characters we decide to allow, we should reject percents just bec
 In other words, if the URL contains a percent then we don't know if the user typed that or if they typed a special character that got percent-encoded.
 So that's a bad choice for a promise URL.
 
-11. Nothing else is allowed. 
-Ampersands, exclamation marks, dollar signs, parentheses, etc etc, are all rejected.
+13. Nothing else is allowed. 
+Ampersands, parentheses, braces, equal signs, carets, quotes, etc etc, are all rejected.
 If you try to hit a URL with any of these characters you get a 404 page that also explains these rules.
 
 | <center>Technical Quibble About Percent-Encodings</center> |
@@ -310,7 +315,7 @@ I predict this won't be necessary.)
 
 Only match up to the first slash.
 (This is how we originally spec'd the app.)
-We'd still parse the urtext after the first slash for setting the default due date upon promise creation, it would just be optional advisory-only info, kind of like how query strings are often used to track referrers and stuff.
+We'd still parse the urtext after the first slash for setting the default due date upon promise creation, it would just be optional advisory-only info, kind of like how query strings are often used to track referrers and such.
 
 For example, 
 `bob.commits.to/file_report/by_9pm` and 
@@ -936,7 +941,7 @@ The rate that the user is (meta) committing to should be 3 promises per week.
 
 The simple version of the integration just has the user committing to making some number of commits.to URLs per week, regardless of how many are fulfilled.
 
-The advanced version has the beemind their total number of successes, where fractional successes count fractionally.
+The advanced version has the user beemind their total number of successes, where fractional successes count fractionally.
 
 Specifically, the date on the Beeminder datapoint is the promise's completion date, if non-null, otherwise the deadline, `tdue` (even though it's in the future). 
 And the value of the Beeminder datapoint is initially zero, and, when fulfilled, is 1 minus the late penalty.
