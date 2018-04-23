@@ -115,12 +115,17 @@ As for possible abuse as we scale up, that's a bridge we'll cross when we get to
 
 ### Allowed URL Format
 
+<!--
 If you want to skip all the philosophizing and justifying, the upshot is that the characters you can and can't use in a promise URL are like so:
+-->
+
+First, if you want to skip to the bottom line, here are the characters you can and can't use in a promise URL:
 
 **YES**: `a-z` `A-Z` `0-9` `-` `_`  
-**MAYBE**: `:` `$` `+` `!` `*` `@` `~`  
+**TENTATIVE YES**: `:` `$` `+` `!` `*` `@` `~`  
 **NO**: `/` `.` `?` `#` `%` (*all other characters*)  
 
+<!--
 And the very long version is like this.
 From seeing non-nerd confusion so far, we're viewing every possible simplification to the URL rules to be net positive.
 Originally we planned to turn any valid URL into a promise.
@@ -150,6 +155,15 @@ Or to be ridiculously extreme, `bob.commits.to/DoTheThingBy530pm`.
 Each additional special character we allow is more thinking required of a new user to type a URL.
 But we're not targetting that extreme.)
 
+-->
+
+And now the full story, with rationale for each character.
+The tricky part about this is that there are some special characters will cause confusion and even break things.
+So we need to educate users about exactly what characters are allowed.
+Our hope is that most special characters that a user may accidentally try to use will be rejected and they will be trained to avoid any special characters and not happen upon any that break things.
+Previously we intended to minimize that chance by rejecting all special characters except underscores and dashes.
+Currently we intend to allow a specific set of special characters that we know to not cause problems.
+
 Without further ado, here are the exact rules for the URL format.
 
 First, usernames are easy. 
@@ -172,26 +186,25 @@ It's even allowed to use nothing but numbers (please don't actually do that).
 
 5. Dashes (`-`) are allowed.
 
-6. Slashes (`/`) are no longer allowed!
+6. Colons (`:`) are tentatively allowed.
+There are currently a handful of existing promises with colons &mdash; they're useful for specifying times of day.
+(*Note: In practice it has turned out to never be necessary to specify an off-the-hour deadline (like 5:30pm as opposed to 5pm or 6pm).
+Especially since you can fine-tune the deadline after the promise is created.
+So we're avoiding colons but on the lookout for use cases.*)
+
+7. Dollar signs (`$`), pluses (`+`), exclamation marks (`!`), asterisks (`*`), tildes (`~`), and at-signs (`@`) are tentatively allowed.
+We're avoiding them until we decide but not ruling them out.
+They're all confirmed harmless.
+
+8. Slashes (`/`) are no longer allowed!
 There are currently hundreds of existing promises with slashes because our original implementation assumed due dates in the URL would be prefixed with `/by/`.
-But slashes seem to cause problems because people, and maybe bots, when they see something like `bob.commits.to/foo/by/soon` will sometimes try hitting `bob.commits.to/foo/by` and `bob.commits.to/foo`.
+But slashes cause problems because people, and maybe bots, when they see something like `bob.commits.to/foo/by/soon` will sometimes try hitting `bob.commits.to/foo/by` and `bob.commits.to/foo`.
 I've seen that happen often when giving out commits.to links publicly.
 A related problem is that it's not obvious that URLs like `alice.commits.to/reply_to_bob/by/5pm` and `alice.commits.to/reply_to_bob/by/4pm` are treated as entirely distinct.
 Change those to `alice.commits.to/reply_to_bob_by_5pm` and `alice.commits.to/reply_to_bob_by_4pm` and it's more clear that the system won't try to do any magic to treat those as referring to the same underlying promise.
 
-7. Dots (`.`) are no longer allowed!
+9. Dots (`.`) are no longer allowed!
 It's especially handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
-
-8. Colons (`:`) are tentatively allowed.
-There are currently a handful of existing promises with colons.
-They're useful enough for specifying times of day that it's hard to argue against them on mere principle, nor do they seem to cause any practical problems.
-Though ironically they're one of the characters you might least expect to be allowed in a URL since they have special meaning for specifying a custom port when appended to the domain portion of the URL.
-An argument against them: in practice it has turned out to never be necessary to specify an off-the-hour deadline (like 5:30pm as opposed to 5pm or 6pm).
-Especially since you can fine-tune the deadline after the promise is created.
-So we're avoiding colons but on the lookout for use cases.
-
-9. Dollar signs (`$`), pluses (`+`), exclamation marks (`!`), asterisks (`*`), tildes (`~`), and at-signs (`@`) are tentatively allowed.
-We're avoiding them until we decide but not ruling them out.
 
 10. Hashes (`#`) *ought* to be disallowed but this is technically hard!
 Normally URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server.
@@ -225,7 +238,7 @@ If you try to hit a URL with any of these characters you get a 404 page that als
 
 | <center>Metaquibble</center> |
 |--------------------------------------|
-| If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character then browsers will helpfully undo the pointless percent-encoding. For example, if you type `alice.commits.to/%41` in the address bar, what the server will get is `alice.commits.to/A` (because 41 is the code for "A"). So a promise will be created despite the user having typed a URL with a percent in it! There's really no solution to that other than to train users not to use special characters. |
+| If you use a percent symbol in such a way that it happens to encode a normal alphanumeric character then browsers will helpfully undo the pointless percent-encoding. For example, if you type `alice.commits.to/%41` in the address bar, what the server will get is `alice.commits.to/A` (because 41 is the code for "A"). So a promise will be created despite the user having typed a URL with a percent in it! There's really no solution to that other than to make sure users don't try to use percents at all. |
 
 <!-- For posterity/reference:
 ### Solution Spitballing/Brainstorming for Problems with Slashes
