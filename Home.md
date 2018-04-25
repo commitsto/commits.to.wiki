@@ -121,9 +121,9 @@ If you want to skip all the philosophizing and justifying, the upshot is that th
 
 First, if you want to skip to the bottom line, here are the characters you can and can't use in a promise URL:
 
-**YES**: `a-z` `A-Z` `0-9` `-` `_`  
-**TENTATIVE YES**: `:` `$` `+` `!` `*` `@` `~`  
-**NO**: `/` `.` `?` `#` `%` (*all other characters*)  
+**WILL ALWAYS BE ALLOWED**: `a-z` `A-Z` `0-9` `-` `_`  
+**TENTATIVE YES BUT AVOID**: `:` `+` `!` `$` `~`  `*` `@`  
+**NO**: `/` `.` `#` `?` `%` (*all other characters*)  
 
 <!--
 And the very long version is like this.
@@ -158,7 +158,7 @@ But we're not targetting that extreme.)
 -->
 
 And now the full story, with rationale for each character.
-The tricky part about this is that there are some special characters will cause confusion and even break things.
+The tricky part about this is that some special characters will cause confusion and even break things.
 So we need to educate users about exactly what characters are allowed.
 Our hope is that most special characters that a user may accidentally try to use will be rejected and they will be trained to avoid any special characters and not happen upon any that break things.
 Previously we intended to minimize that chance by rejecting all special characters except underscores and dashes.
@@ -174,39 +174,64 @@ And no other characters that might technically be allowed in domain names.
 
 For the part of the URL after the domain name (ok, after the slash after the domain name &mdash; turns out that slash isn't necessarily obvious to non-technical users), the following is the full list of possible characters, whether we allow them, and what the considerations are.
 
-1. Lower case ASCII letters (a-z) are obviously always allowed.
 
-2. Upper case ASCII letters (A-Z) are allowed, and commits.to is fully case-sensitive so alice.commits.to/aBc and alice.commits.to/abc and alice.commits.to/ABC are all distinct promises.
+#### Definitely Allowed
 
-3. Digits (0-9) are allowed. 
+1. Lower case ASCII letters (a-z) obviously.
+
+2. Upper case ASCII letters (A-Z) &mdash; commits.to is fully case-sensitive so alice.commits.to/aBc and alice.commits.to/abc and alice.commits.to/ABC are all distinct promises.
+
+3. Digits (0-9). 
 And unlike for usernames, there's no restriction that the path start with a letter.
 It's even allowed to use nothing but numbers (please don't actually do that).
 
-4. Underscores (`_`) are allowed.
+4. Underscores (`_`) are the most common way to separate words.
 
-5. Dashes (`-`) are allowed.
+5. Dashes (`-`) are the other most common way to separate words.
 
-6. Colons (`:`) are tentatively allowed.
+#### Tentatively Allowed (avoid these till we're sure!)
+
+6. Colons (`:`).
 There are currently a handful of existing promises with colons &mdash; they're useful for specifying times of day.
-(*Note: In practice it has turned out to never be necessary to specify an off-the-hour deadline (like 5:30pm as opposed to 5pm or 6pm).
+(*Note: In practice it has turned out to never be necessary to specify an off-the-hour deadline, like 5:30pm as opposed to 5pm or 6pm.
 Especially since you can fine-tune the deadline after the promise is created.
 So we're avoiding colons but on the lookout for use cases.*)
 
-7. Dollar signs (`$`), pluses (`+`), exclamation marks (`!`), asterisks (`*`), tildes (`~`), and at-signs (`@`) are tentatively allowed.
-We're avoiding them until we decide but not ruling them out.
-They're all confirmed harmless.
+7. Plus signs (`+`).
+The argument against them is that they have special syntactic meaning in URLs: namely, they're a shortcut for `%20` &mdash; the percent-encoding of the space character.
+This is confusing since we think of underscores as ersatz-spaces.
 
-8. Slashes (`/`) are no longer allowed!
+8. Exclamation marks (`!`).
+This is out of scope of the current spec but
+you could imagine them having special meaning for indicating high priority or strict deadlines, like an all-or-nothing late penalty function.
+
+9. Dollar signs (`$`).
+Maybe in the future they could have special meaning to indicate variables, like in Perl?
+(Again, unclear in the current spec what that even would mean.)
+
+10. Tildes (`~`).
+Traditionally tildes have been used in URLs to prefix usernames, kind of like @-signs are now in other contexts.
+There's also a Unix convention for tildes being shorthand for your home directory, whatever that might mean in a commits.to context.
+
+11. Asterisks (`*`).
+I don't know what special syntactic meaning they could have but they seem to be innocuous.
+
+12. At signs (`@`).
+But we're avoiding all these special characters until we decide for sure.
+
+#### Rejected
+
+13. Slashes (`/`).
 There are currently hundreds of existing promises with slashes because our original implementation assumed due dates in the URL would be prefixed with `/by/`.
 But slashes cause problems because people, and maybe bots, when they see something like `bob.commits.to/foo/by/soon` will sometimes try hitting `bob.commits.to/foo/by` and `bob.commits.to/foo`.
 I've seen that happen often when giving out commits.to links publicly.
 A related problem is that it's not obvious that URLs like `alice.commits.to/reply_to_bob/by/5pm` and `alice.commits.to/reply_to_bob/by/4pm` are treated as entirely distinct.
 Change those to `alice.commits.to/reply_to_bob_by_5pm` and `alice.commits.to/reply_to_bob_by_4pm` and it's more clear that the system won't try to do any magic to treat those as referring to the same underlying promise.
 
-9. Dots (`.`) are no longer allowed!
+14. Dots (`.`).
 It's especially handy to disallow these because everything like robots.txt and apple-touch-icon-blahblah.png and various things that bots check for, sometimes maliciously, that we don't want to create promises for, have dots.
 
-10. Hashes (`#`) *ought* to be disallowed but this is technically hard!
+15. Hashes (`#`) *ought* to be disallowed but this is technically hard!
 Normally URLs can contain hashes and the browser shows them fine in the address bar, but they don't get passed to the server.
 So we don't have an easy way to reject them.
 There's a way to solve this &mdash;
@@ -215,12 +240,12 @@ with client-side javascript and passing it to the server, which will be nice to 
 Currently if you use a hash in a promise URL, we silently fail: 
 The first occurrence of `#` and everything after it will be dropped from the URL the server sees.
 
-11. Question marks (`?`) are no longer allowed!
+16. Question marks (`?`).
 No promise URLs so far have question marks but it's slightly tricky for a route to reject them since they're not considered part of the URL path.
 Anything after the first question mark is technically the query string.
 (Another important problem with question marks: since our route matching doesn't see anything after the first question mark, all other characters that would normally be rejected will sneak through if they come anywhere after a question mark.)
 
-12. Percents (`%`) are not allowed.
+17. Percents (`%`).
 If you use unicode characters or some special characters like `^` then browsers will percent-encode them, like replacing `^` with `%5E`.
 We could allow URLs with percent-encodings fine but if a user types a `%` in a URL that doesn't correspond to a valid percent-encoding then, well, the server freaks out and we need careful error-handling code to recover.
 But we're making it moot and rejecting anything with a percent in it.
@@ -228,7 +253,7 @@ Whatever other characters we decide to allow, we should reject percents just bec
 In other words, if the URL contains a percent then we don't know if the user typed that or if they typed a special character that got percent-encoded.
 So that's a bad choice for a promise URL.
 
-13. Nothing else is allowed. 
+18. Everything else.
 Ampersands, parentheses, braces, equal signs, carets, quotes, etc etc, are all rejected.
 If you try to hit a URL with any of these characters you get a 404 page that also explains these rules.
 
