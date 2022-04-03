@@ -1,1 +1,1 @@
-From the producers of [Beeminder](http://beeminder.com)
+From the creators of [Beeminder](http://beeminder.com)
