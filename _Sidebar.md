@@ -1,2 +1,2 @@
-UPDATE: The app is now hosted on Heroku at the domain commits.to.
-Previously we were both hosting it and editing it on Glitch.
+UPDATE Dec 2022: The app is no longer hosted on Heroku at the domain commits.to.
+@kingdonb is hosting it on Kubernetes, with bit.io as the database backend!
